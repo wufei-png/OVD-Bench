@@ -1,6 +1,8 @@
 # Add candidate filtering to YOLOv8s-worldv2
 
-The [release](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.1.0) contains two ONNX filters and their checksums. Neither includes detector weights. If you want a detector that takes an image and returns candidates, use the local conversion below. The script downloads nothing from this project at runtime.
+For the T4 benchmark and native CUDA implementation, see [the native guide](native/README.md).
+
+The [ONNX release](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.1.0) contains two ONNX filters and their checksums. Neither includes detector weights. If you want a detector that takes an image and returns candidates, use the local conversion below. The script downloads nothing from this project at runtime.
 
 Choose the graph for your inference provider. The examples below use the default graph. It also runs on CPU for a quick check.
 
@@ -16,7 +18,7 @@ The CPU option writes yolov8s-worldv2-coco72-1280-compact-cpu.onnx. Substitute t
 Run these commands from a Linux shell with Python 3.12. The export runs on CPU. I used Python 3.12.11 and the package versions below. Allow room for the Python dependencies, the checkpoint and two ONNX files of about 50 MiB each.
 
 ```sh
-git clone --branch v1.1.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone --branch v1.2.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter/model
 python3.12 -m venv .venv
 . .venv/bin/activate
@@ -82,6 +84,6 @@ For GPU use, keep the raw tensor on the device. Passing a NumPy array between tw
 - The default standalone graph matched NumPy on all 128 original tensors plus empty, threshold/tie and full cases with ONNX Runtime 1.30.0 CPU and 1.17.1 CUDA.
 - The CPU variant passed the same standalone checks on CPU. I checked five images with its combined detector on CPU.
 - The locally converted default compact detector matched a NumPy scan of the locally converted raw detector on all 128 COCO128 images with the CUDA provider on a GTX 1060. I also checked five images on CPU. The comparison includes indices, IDs, scores and coordinates before NMS.
-- The official checkpoint's embedded prompts gave a median of 32.5 candidates over 128 images. The [original replay](../README.md) used a separate text encoder and had a median of 12. The two sets of inputs differ. The replay's 340 bytes and latency measurements describe the C++/CUDA implementation alone.
+- The official checkpoint's embedded prompts gave a median of 32.5 candidates over 128 images. The [original replay](../GTX1060.md) used a separate text encoder and had a median of 12. The two sets of inputs differ. The replay's 340 bytes and latency measurements describe the C++/CUDA implementation alone.
 
 In ONNX Runtime 1.17.1 my first graph ran ArgMax on the CPU, copying the 72 × 33,600 scores to the host. The current graph gathers only qualifying columns, gives higher priority to earlier classes on ties and reduces those priorities. A profile of the standalone filter placed all 25 executed nodes on CUDA on this machine. Check placement on your own runtime. I haven't benchmarked the ONNX version against the CUDA kernel.

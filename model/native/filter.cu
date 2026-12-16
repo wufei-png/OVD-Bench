@@ -1,0 +1,208 @@
+// Single-device, single-caller workspace. Call only after the producer has
+// finished.
+#include <algorithm>
+#include <cstring>
+#include <cuda_runtime.h>
+#include <new>
+
+namespace {
+constexpr int N = 33600, K = 72, bytes = 84 * N * sizeof(float);
+struct Row {
+  float index, label, score, box[4];
+};
+static_assert(sizeof(Row) == 28, "unexpected padding");
+
+template <bool two_pass, bool four_way = false>
+__global__ void scan(const float *__restrict__ raw, Row *rows, int *count) {
+  const int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= N)
+    return;
+  float high = raw[4 * N + i];
+  int label = 0;
+  if (two_pass) {
+    // Break the dependency chain. Only qualifying locations need a label.
+    float m[4] = {high, high, high, high};
+#pragma unroll
+    for (int c = 1; c < K; c++)
+      m[c % 4] = fmaxf(m[c % 4], raw[(4 + c) * N + i]);
+    high = fmaxf(fmaxf(m[0], m[1]), fmaxf(m[2], m[3]));
+    if (high < 0.15f)
+      return;
+    while (label < K - 1 && raw[(4 + label) * N + i] != high)
+      ++label;
+  } else if (four_way) {
+    // Four independent maxima. Merge equal scores by original class index.
+    float m[4] = {high, high, high, high};
+    int ids[4] = {0, 0, 0, 0};
+#pragma unroll
+    for (int c = 1; c < K; c++) {
+      float v = raw[(4 + c) * N + i];
+      if (v > m[c % 4]) {
+        m[c % 4] = v;
+        ids[c % 4] = c;
+      }
+    }
+#pragma unroll
+    for (int k = 0; k < 4; k++) {
+      if (m[k] > high || (m[k] == high && ids[k] < label)) {
+        high = m[k];
+        label = ids[k];
+      }
+    }
+    if (high < 0.15f)
+      return;
+  } else {
+    for (int c = 1; c < K; c++) {
+      float score = raw[(4 + c) * N + i];
+      if (score > high) {
+        high = score;
+        label = c;
+      }
+    }
+    if (high < 0.15f)
+      return;
+  }
+  rows[atomicAdd(count, 1)] = {
+      float(i),
+      float(label),
+      high,
+      {raw[i], raw[N + i], raw[2 * N + i], raw[3 * N + i]}};
+}
+
+struct Workspace {
+  float *host = nullptr, copy[84 * N], best[N];
+  int labels[N], *size = nullptr;
+  Row *device = nullptr, *pinned = nullptr, *mapped = nullptr, ordinary[N];
+  ~Workspace() {
+    cudaFreeHost(host);
+    cudaFreeHost(pinned);
+    cudaFree(device);
+    cudaFree(size);
+  }
+  cudaError_t init() {
+    cudaError_t e;
+    if ((e = cudaMallocHost(&host, bytes)) != cudaSuccess ||
+        (e = cudaHostAlloc(&pinned, sizeof(Row) * N, cudaHostAllocMapped)) !=
+            cudaSuccess ||
+        (e = cudaHostGetDevicePointer(&mapped, pinned, 0)) != cudaSuccess ||
+        (e = cudaMalloc(&device, N * sizeof(Row))) != cudaSuccess)
+      return e;
+    return cudaMalloc(&size, sizeof(int));
+  }
+
+  int cpu(const float *x, bool contiguous) {
+    if (contiguous) {
+      std::copy_n(x + 4 * N, N, best);
+      std::fill_n(labels, N, 0);
+      for (int c = 1; c < K; c++) {
+        auto row = x + (4 + c) * N;
+        for (int i = 0; i < N; i++) {
+          bool take = row[i] > best[i];
+          labels[i] = take ? c : labels[i];
+          best[i] = take ? row[i] : best[i];
+        }
+      }
+    }
+    int n = 0;
+    for (int i = 0; i < N; i++) {
+      float score = contiguous ? best[i] : x[4 * N + i];
+      int label = contiguous ? labels[i] : 0;
+      if (!contiguous) {
+        for (int c = 1; c < K; c++) {
+          float v = x[(4 + c) * N + i];
+          if (v > score) {
+            score = v;
+            label = c;
+          }
+        }
+      }
+      if (score >= 0.15f)
+        ordinary[n++] = {float(i),
+                         float(label),
+                         score,
+                         {x[i], x[N + i], x[2 * N + i], x[3 * N + i]}};
+    }
+    return n;
+  }
+};
+
+struct Temporary {
+  Row *rows = nullptr;
+  int *size = nullptr;
+  ~Temporary() {
+    if (rows)
+      cudaFree(rows);
+    if (size)
+      cudaFree(size);
+  }
+};
+} // namespace
+
+#define CHECK(call)                                                            \
+  do {                                                                         \
+    cudaError_t err = (call);                                                  \
+    if (err != cudaSuccess)                                                    \
+      return int(err);                                                         \
+  } while (0)
+extern "C" int create_filter(void **out) {
+  auto w = new (std::nothrow) Workspace;
+  if (!w)
+    return int(cudaErrorMemoryAllocation);
+  auto err = w->init();
+  if (err != cudaSuccess) {
+    delete w;
+    return int(err);
+  }
+  *out = w;
+  return 0;
+}
+extern "C" void destroy_filter(void *ptr) {
+  delete static_cast<Workspace *>(ptr);
+}
+
+// Returns a borrowed [count,7] CPU array valid until the next call or
+// destruction.
+extern "C" int run_filter(void *ptr, const float *raw, int mode, int *count,
+                          Row **out) {
+  auto w = static_cast<Workspace *>(ptr);
+  if (!w || !raw || !count || !out || mode < 0 || mode > 10)
+    return int(cudaErrorInvalidValue);
+  if (mode < 3) {
+    CHECK(cudaMemcpy(w->host, raw, bytes, cudaMemcpyDeviceToHost));
+    if (mode == 0)
+      std::memcpy(w->copy, w->host, bytes);
+    *count = w->cpu(mode == 0 ? w->copy : w->host, mode == 2);
+    *out = w->ordinary;
+    return 0;
+  }
+  Temporary temp;
+  bool mapped = (mode == 6 || mode == 8 || mode >= 9);
+  auto dest = mapped ? w->mapped : w->device;
+  auto size = w->size;
+  if (mode == 3) {
+    CHECK(cudaMalloc(&temp.rows, N * sizeof(Row)));
+    CHECK(cudaMalloc(&temp.size, sizeof(int)));
+    dest = temp.rows;
+    size = temp.size;
+  }
+  CHECK(cudaMemset(size, 0, sizeof(int)));
+  if (mode == 10)
+    scan<false, true><<<(N + 127) / 128, 128>>>(raw, dest, size);
+  else if (mode == 9)
+    scan<false, true><<<(N + 255) / 256, 256>>>(raw, dest, size);
+  else if (mode >= 7)
+    scan<true><<<(N + 255) / 256, 256>>>(raw, dest, size);
+  else
+    scan<false><<<(N + 255) / 256, 256>>>(raw, dest, size);
+  CHECK(cudaGetLastError());
+  CHECK(cudaMemcpy(count, size, sizeof(int), cudaMemcpyDeviceToHost));
+  if (*count < 0 || *count > N)
+    return int(cudaErrorInvalidValue);
+  auto rows = mode >= 5 ? w->pinned : w->ordinary;
+  if (!mapped && *count)
+    CHECK(cudaMemcpy(rows, dest, *count * sizeof(Row), cudaMemcpyDeviceToHost));
+  std::sort(rows, rows + *count,
+            [](const Row &a, const Row &b) { return a.index < b.index; });
+  *out = rows;
+  return 0;
+}

@@ -1,62 +1,65 @@
-# How GPU filtering cut the median YOLO-World output transfer from 10.77 MiB to 340 bytes on COCO128
+# Filtering YOLO-World candidates before CPU NMS on an NVIDIA T4
 
-I wanted to keep non-maximum suppression (NMS) on the CPU. Did I need to copy all 33,600 predictions back from the GPU first?
+I wanted to keep non-maximum suppression (NMS) on the CPU. My YOLOv8s-worldv2 detector returned 10.77 MiB per image, and most of that data never reached NMS. Would moving the score scan to the GPU still help on a T4 with a full PCIe Gen3 ×16 link?
 
-I compared copying the full tensor with filtering on the GPU for all 128 images in COCO128. I used YOLOv8s-worldv2 at 1280 × 1280 with 72 active prompts. At a score threshold of 0.15, the median candidate count was 12. Returning those 12 records and a count took 340 bytes. Both paths gave me the same candidates in the same order on every image.
+On 128 COCO128 images, I measured a median of 53.52 ms per image with a contiguous CPU scan, 50.59 ms with a native CUDA filter and 50.82 ms with a combined ONNX graph in a four-round repeat. Both GPU paths saved roughly 5% including inference. The faster of the two changed between runs.
 
-## Try it
+[Run the T4 tests](model/native/README.md) · [Convert the official checkpoint](model/README.md) · [CUDA kernel](model/native/filter.cu) · [Earlier GTX 1060 experiment](GTX1060.md)
 
-[Run the CUDA benchmark](REPRODUCE.md) to test the two paths below. To use the filter in ONNX Runtime, [convert the official checkpoint locally](model/README.md) or [download the filter alone](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.1.0). The ONNX version uses standard operators. Its local conversion uses embedded prompts and produced a different median of 32.5 candidates. The timings below come from the standalone CUDA benchmark. See the [ONNX Runtime measurements](model/results/README.md) for v1.0.0 vs v1.1.0 on CPU and CUDA.
+## What crosses PCIe
 
-## What the CPU receives
+I used all 128 COCO128 images, batch one, 1280 × 1280 FP32 input and the first 72 COCO prompts embedded in the official checkpoint. The remaining eight text feature rows are zero. Each location contributes at most one box. The maximum active score must be at least 0.15. The first class wins ties.
 
-The FP32 output has shape [1,84,33600]. Each location has four box coordinates and 80 class scores. I used the first 72 COCO class names and ignored the last eight scores. Both paths keep at most one class per location. The highest score must be at least 0.15, and ties go to the first class.
+The raw tensor is [1,84,33600], or 11,289,600 bytes. Between 0 and 217 locations per image qualified, with a median of 32.5. Each candidate takes seven FP32 values for the location index, class ID, score and four coordinates. That works out to a median of 910 bytes of records. The native kernel also reads back a four-byte count. These are logical payloads, excluding bus overhead.
 
-The CPU reference copies all 11,289,600 bytes into pinned host memory and scans one contiguous class row at a time. The CUDA kernel assigns one thread per location. Each thread finds the highest active score and uses an atomic counter to reserve a slot if the candidate qualifies.
+A CUDA thread scans the classes for one location. Qualifying threads reserve slots with an atomic counter, so their results can arrive in any order. The CPU sorts by original location before handing the records to the caller. In the fastest native filter the GPU writes directly to mapped, page-locked host memory. Reading the count waits for the kernel to finish. There is no second copy call for the records.
 
-The count takes four bytes. Each candidate takes 28 bytes for its location index, class ID, score and four coordinates. So 12 candidates cost 4 + 12 × 28 = 340 bytes, excluding PCIe protocol overhead.
+## Where the time went
 
-I kept the location index because GPU threads can append candidates in any order. Sorting by that index on the CPU restores the reference order, which matters if a later stable sort encounters equal scores.
+I timed two different operations. The filter test starts with detector output on the GPU. The detector test starts with a preprocessed image on the GPU and includes inference. Both stop when the CPU has ordered candidates. The table reports medians in milliseconds. Each row ran on the same images. Each column comes from a separate run.
 
-| Across 128 images | Min | Median | P95 | Max |
-|---|---:|---:|---:|---:|
-| Candidates | 0 | 12 | 63 | 97 |
-| Bytes returned after filtering | 4 | 340 | 1,768 | 2,720 |
+| Implementation | What changed | Filter only | Detector + filter |
+|---|---|---:|---:|
+| CPU copy | Full readback, extra host copy, scan each location | 7.938 | 58.286 |
+| CPU strided | Remove the extra host copy | 5.598 | 55.344 |
+| CPU contiguous | Scan one class row at a time | 2.383 | 52.962 |
+| CUDA allocate | Scan on GPU, allocate count and records per call | 0.160 | 51.628 |
+| CUDA reuse | Keep both buffers across calls | 0.100 | 50.910 |
+| CUDA pinned | Copy records to page-locked memory | 0.094 | — |
+| CUDA mapped | Write records directly into mapped host memory | 0.084 | 50.758 |
+| ONNX prototype | ArgMax ran on CPU | 3.054 | 53.882 |
+| ONNX v1.0 | Resolve class ties on GPU after filtering | 0.843 | 51.146 |
+| ONNX Squeeze | Remove batch dimension without a full Gather | 0.723 | — |
+| ONNX v1.1 | Pool over all 72 classes at each location | 0.534 | 50.158 |
 
-## Why the link matters
+A dash means I only tested the filter. The native paths reuse the detector output buffer throughout. The allocation row measures per-call allocation of the count and candidate records alone. The ONNX paths use a separate combined graph for each detector variant.
 
-My desktop GTX 1060 ran at PCIe Gen3 ×1 under load. The CPU path took a median of 14,410 µs. The median for the full copy alone was 13,724 µs. I would measure that copy first on any other machine, especially one with a wider link.
+The CPU changes alone cut the detector median by 9.1%. Comparing GPU filtering with the **contiguous CPU scan** gives a more useful estimate of its incremental value. In this run the native mapped path reduced median latency by 4.2% and the combined ONNX v1.1 graph by 5.3%.
 
-| Host wall time in µs | Median | P95 | Max |
+## A second run with three paths
+
+I ran the three paths again for [four rounds](model/native/repeat.csv) after 12 warm-up passes each. Each round includes all 128 images. Times are medians in milliseconds, pooled across 512 runs per path in the last row.
+
+| Round | Contiguous CPU | Mapped CUDA | ONNX v1.1 |
 |---|---:|---:|---:|
-| A · full copy and CPU scan | 14,410 | 14,563 | 14,971 |
-| Full copy alone, included in A | 13,724 | 13,819 | 14,016 |
-| B · GPU scan, readback and CPU sort | 85 | 100 | 1,572 |
+| 1 | 52.667 | 49.883 | 50.653 |
+| 2 | 53.576 | 50.811 | 50.643 |
+| 3 | 53.724 | 50.544 | 51.557 |
+| 4 | 53.709 | 51.073 | 50.985 |
+| All | 53.517 | 50.593 | 50.816 |
 
-I generated the tensors offline with ONNX Runtime on the CPU. For each pair, I uploaded the same tensor once and waited for the upload to finish before starting either timer. Both paths reused their buffers. I stopped each timer when the CPU had the ordered candidates.
+Relative to the contiguous CPU baseline, the two GPU paths saved 5.5% and 5.0% respectively. The combined graph had the lowest median in the nine-way run. Native CUDA led in the repeat. I would use the combined graph for a new ONNX Runtime integration and the native kernel if the raw tensor is already on the GPU. I wouldn't choose between them on a fraction of a millisecond from one run.
 
-Path B includes resetting the counter, launching the kernel, reading the count, copying any candidates into ordinary host memory and sorting them on the CPU. The timings exclude allocation, upload, preprocessing, inference, NMS, correctness checks and video I/O. They cannot predict video throughput.
+## Changes that didn't pay off
 
-After 32 warm-up pairs, I replayed each image ten times, five with A first and five with B first. I pooled all 1,280 pairs and used nearest-rank P95. The GPU path took a median of 88 µs when it ran second and 83 µs when it ran first. I kept all samples, including the 1,572 µs maximum. The GPU also drove the display, but I do not know what caused that spike.
+I tried a second pass to recover the class only for qualifying locations. It took 0.103 ms with mapped output. Tracking four independent maxima and merging them took 0.090 ms with 256 threads per block and 0.118 ms with 128. None beat the simple mapped kernel on these inputs. Denser workloads may behave differently.
 
-## How candidate count affects timing
+The ONNX prototype exposed a different problem. In an ONNX Runtime 1.17.1 profile, ArgMax ran on CPU and copied 72 × 33,600 scores (9,676,800 bytes) back to the host. The revised graph finds qualifying locations first and assigns higher priority to earlier classes on ties. The v1.1 standalone profile placed all 25 executed nodes on CUDA. Pooling across classes was slower on my [separate CPU test](model/results/README.md), so the CPU export keeps ReduceMax.
 
-I built synthetic tensors with eight different candidate counts. Here are five of them, with the median time over ten pairs for each. When all 33,600 locations qualify, path B returns 940,804 bytes and takes 2,043 µs. I timed the whole path, so I cannot separate the cost of copying the records from the cost of sorting them.
+## Test conditions and limits
 
-| Candidates | A (µs) | B (µs) |
-|---:|---:|---:|
-| 0 | 14,307 | 84 |
-| 128 | 14,325 | 92 |
-| 2,048 | 14,359 | 221 |
-| 8,192 | 14,376 | 591 |
-| 33,600 | 14,504 | 2,043 |
+I used an NVIDIA T4, a Xeon Gold 6252 and ONNX Runtime 1.17.1 with the CUDA provider. The T4 shared memory with an idle process. GPU clocks varied during the tests. I rotated the order of variants for each image and reversed it on the following round. The [filter sweep](model/native/filter.csv) ran six rounds after 24 warm-up passes per variant. The [nine-way detector comparison](model/native/detector.csv) ran two rounds after six warm-ups. I kept every timed sample.
 
-## Scope and prior work
+All recorded outputs matched a NumPy scan of the saved T4 detector outputs, including indices, class IDs, scores, coordinates and order. The checks cover candidate selection before NMS. They do not measure model accuracy. Timers exclude preprocessing, upload, binding setup, verification, NMS and video I/O. These results cannot predict video FPS.
 
-The ordered candidate records matched byte for byte in all 1,280 pairs. I also checked the counts independently with NumPy. Synthetic cases covered empty and full outputs, class ties, scores immediately below, at and above 0.15, ignored slots and the last location.
-
-These checks cover the tested finite FP32 tensors, one image at a time. I did not measure detection accuracy or test other shapes, multi-label decoding or the boxes after NMS.
-
-[ONNX Runtime I/O binding](https://onnxruntime.ai/docs/performance/tune-performance/iobinding.html) can keep detector outputs on the GPU in a live pipeline. The [YOLO-World deployment options](https://github.com/AILab-CVC/YOLO-World/blob/master/docs/deploy.md) include exporting a model with NMS. I only compared the two ways of getting candidates back to the CPU here. I did not benchmark fused NMS.
-
-[Run the experiment](REPRODUCE.md) · [CUDA source](replay.cu) · [Image measurements](coco.csv) · [Density sweep](density.csv) · [Statistics](stats.py)
+My [earlier GTX 1060 replay](GTX1060.md) used a separate text encoder, a PCIe Gen3 ×1 link and a standalone C++ benchmark. Its median payload of 340 bytes included a count and 12 records. I would not use the timing difference between those runs to rank the GPUs.

@@ -1,0 +1,54 @@
+"""CUDA filtering on a synchronized, GPU-resident ONNX Runtime output."""
+import ctypes as c
+from pathlib import Path
+
+import numpy as np
+
+MODES = ("copy", "strided", "contiguous", "allocate", "reuse", "pinned",
+         "mapped", "two_pass", "mapped_two_pass", "four_way", "four_way_128")
+SHAPE = (1, 84, 33600)
+
+
+class Filter:
+    """One workspace per caller, on CUDA device 0 in the current process."""
+    def __init__(self):
+        self.lib = lib = c.CDLL(str(Path(__file__).with_name("libfilter.so")))
+        lib.create_filter.argtypes = [c.POINTER(c.c_void_p)]
+        lib.run_filter.argtypes = [c.c_void_p, c.c_void_p, c.c_int, c.POINTER(c.c_int),
+                                   c.POINTER(c.POINTER(c.c_float))]
+        lib.destroy_filter.argtypes = [c.c_void_p]
+        lib.destroy_filter.restype = None
+        self._views = {}
+        self._ptr = c.POINTER(c.c_float)()
+        self._count = c.c_int()
+        self.handle = c.c_void_p()
+        self.check(lib.create_filter(c.byref(self.handle)))
+
+    @staticmethod
+    def check(status):
+        if status:
+            raise RuntimeError(f"CUDA filter failed with status {status}")
+
+    def run(self, value, mode):
+        """Return a view valid until the next call or close. Copy to retain."""
+        if (not self.handle or tuple(value.shape()) != SHAPE or
+                value.device_name().lower() != "cuda" or value.data_type() != "tensor(float)"):
+            raise ValueError("Expected open workspace and CUDA FP32 [1,84,33600]")
+        ptr, count = self._ptr, self._count
+        self.check(self.lib.run_filter(self.handle, value.data_ptr(), MODES.index(mode),
+                                       c.byref(count), c.byref(ptr)))
+        address = c.addressof(ptr.contents)
+        if address not in self._views:
+            self._views[address] = np.ctypeslib.as_array(ptr, shape=(SHAPE[2], 7))
+        return self._views[address][:count.value]
+
+    def close(self):
+        if self.handle:
+            self.lib.destroy_filter(self.handle)
+            self.handle = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
