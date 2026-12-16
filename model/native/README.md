@@ -1,10 +1,12 @@
 # Run the native CUDA path on a T4
 
-The detector runs in ONNX Runtime. Its full FP32 output stays in a preallocated GPU buffer. The CUDA kernel in [filter.cu](filter.cu) scans the active score rows, returns qualifying records and restores their original order on the host. The examples stop before NMS.
+For mixed precision, TensorRT and the image pipeline including NMS, see [the precision guide](PRECISION.md).
+
+The FP32 detector below runs in ONNX Runtime. Its full FP32 output stays in a preallocated GPU buffer. The CUDA kernel in [filter.cu](filter.cu) scans the active score rows, returns qualifying records and restores their original order on the host. The examples stop before NMS.
 
 ## Build and run
 
-Start with the [model setup](../README.md). Use v1.3.0 for the runtime options and current scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
+Start with the [model setup](../README.md). Use v1.4.0 for these scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
 
 ```sh
 cd native

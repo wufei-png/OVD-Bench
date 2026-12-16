@@ -3,12 +3,13 @@ import csv
 from collections import defaultdict
 from math import ceil, isfinite
 from statistics import median
-import sys
+import argparse
 
 
-def summarize(path, rounds):
+def summarize(path, rounds, per_variant_counts=False):
     samples = defaultdict(dict)
-    counts = {}
+    counts = defaultdict(dict)
+    images = set()
     checks = defaultdict(list)
     with open(path) as file:
         for row in csv.DictReader(file):
@@ -17,14 +18,17 @@ def summarize(path, rounds):
             t, n = float(row["us"]), int(row["candidates"])
             if not isfinite(t) or t <= 0 or not 0 <= i < rounds:
                 raise ValueError(row)
-            if (image, i) in samples[name] or counts.setdefault(image, n) != n:
+            images.add(image)
+            group = name if per_variant_counts else "shared"
+            if (image, i) in samples[name] or counts[group].setdefault(image, n) != n:
                 raise ValueError(row)
             samples[name][image, i] = t
             if "same_ids" in row:
                 checks[name].append(row)
-    if len(counts) != 128 or any(len(x) != rounds*128 for x in samples.values()):
+    if len(images) != 128 or any(len(x) != rounds*128 for x in samples.values()):
         raise ValueError("Incomplete comparison")
-    print(path, "median candidates", median(counts.values()))
+    for group, values in counts.items():
+        print(path, group, "median candidates", median(values.values()))
     for key, measurements in samples.items():
         values = sorted(measurements.values())
         print(key, len(values), "median us", round(median(values), 3),
@@ -40,4 +44,10 @@ def summarize(path, rounds):
 
 
 if __name__ == "__main__":
-    summarize(sys.argv[1], int(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path")
+    parser.add_argument("rounds", type=int)
+    parser.add_argument("--per-variant-counts", action="store_true",
+                        help="allow different precision modes to keep different candidates")
+    args = parser.parse_args()
+    summarize(args.path, args.rounds, args.per_variant_counts)

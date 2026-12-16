@@ -1,12 +1,54 @@
-# Filtering YOLO-World candidates before CPU NMS on an NVIDIA T4
+# YOLO-World on an NVIDIA T4 from FP32 to TensorRT
 
-My YOLOv8s-worldv2 detector returned 10.77 MiB per image, but only a median of 910 bytes of candidates made it past the score threshold. I kept NMS on the CPU and moved the scan to the GPU. On a T4 with a PCIe Gen3 ×16 link, that saved about 5% over an optimized CPU scan with inference included.
+On the same 128 COCO128 images, my fastest previous FP32 configuration took a median of 37.25 ms per image. Switching to a mixed-precision ONNX graph brought that down to 20.16 ms. TensorRT with FP16 enabled took 9.83 ms. Both half-precision paths beat FP32 on every paired run, but they did change some detections.
 
-At that point the native filter took just 84 µs. Changing how cuDNN selected the detector's convolutions had a larger effect. In a separate paired test the median fell from 51.64 to 43.34 ms. The candidate IDs matched, but some scores and coordinates changed slightly.
+[Build and run the comparison](model/native/PRECISION.md) · [Convert the official checkpoint](model/README.md) · [CUDA filter](model/native/filter.cu) · [Earlier GTX 1060 experiment](GTX1060.md)
 
-[Run the T4 tests](model/native/README.md) · [Convert the official checkpoint](model/README.md) · [CUDA kernel](model/native/filter.cu) · [Earlier GTX 1060 experiment](GTX1060.md)
+## Detector latency
 
-## Detector settings on the T4
+I reran the FP32 baseline with cuDNN HEURISTIC and CUDA Graph replay. All three paths used YOLOv8s-worldv2, the same embedded prompts, a single 1280 × 1280 image, FP32 device input and output buffers and the same mapped CUDA filter. Each location contributes at most one candidate at a threshold of 0.15. I used the first 72 COCO classes and zero-padded the last eight text feature rows.
+
+| Backend | Median ms | P95 ms | Median reduction |
+|---|---:|---:|---:|
+| ONNX Runtime FP32 | 37.247 | 40.404 | — |
+| ONNX Runtime mixed FP16 | 20.164 | 23.948 | 45.9% |
+| TensorRT 8.6 with FP16 enabled | 9.828 | 12.230 | 73.6% |
+
+The [latency CSV](model/native/latency.csv) covers two rounds per image after 12 warm-ups per backend. I rotated the starting backend and reversed each image's order on the second pass. The timer runs from a synchronized GPU input through detector inference to ordered CPU candidates. It excludes upload, preprocessing, graph capture, engine building and NMS. The two ONNX runs used the same runtime settings. TensorRT chose its own tactics and layer precisions. The comparison measures the combined effect of those choices.
+
+## What changed in the boxes
+
+I ran class-aware greedy NMS at IoU 0.45. For a direct comparison, I matched detections in descending score order to unused FP32 boxes of the same class at IoU ≥ 0.50. The last column measures agreement with FP32, independently of the labels.
+
+| Backend | Candidates | After NMS | AP | AP50 | Matched FP32 boxes |
+|---|---:|---:|---:|---:|---:|
+| ONNX Runtime FP32 | 5,631 | 787 | 24.649 | 37.388 | 787 |
+| ONNX Runtime mixed FP16 | 5,626 | 787 | 24.648 | 37.490 | 778 |
+| TensorRT with FP16 enabled | 5,609 | 790 | 24.759 | 37.645 | 779 |
+
+TensorRT lost 80 candidate IDs and added 58 relative to FP32. Of those 138 differences, 102 had a score in [0.15, 0.16) on the side that kept the candidate. After NMS, the sets of location and class IDs differed on 40 of 128 images. The TensorRT builder warned about subnormal values, underflow and clipping to the largest finite FP16 value. I did not isolate the effect of each conversion.
+
+The [box counts](model/native/quality.csv) cover all 128 images. AP uses the 126 with matching label files, 857 boxes and 64 represented categories among the 72 prompts. I used COCOeval with IoU thresholds 0.50 to 0.95 after applying the score cutoff. This small, thresholded evaluation does not establish an accuracy gain or guarantee equivalent results elsewhere. I keep FP32 as the default.
+
+## Throughput from JPEG to CPU NMS
+
+I ran the same 128 JPEGs in filename order with serial processing, then with two and four preprocessing threads. One thread ran GPU inference, while another handled CPU NMS. Each backend processed one image at a time on the GPU. Every pipelined output matched that backend's serial results in order. The four-worker run also matched NMS applied to the separately saved candidates.
+
+| Backend | Serial | Two workers | Four workers |
+|---|---:|---:|---:|
+| ONNX Runtime FP32 | 14.61 | 20.99 | 21.02 |
+| ONNX Runtime mixed FP16 | 19.55 | 37.23 | 37.26 |
+| TensorRT with FP16 enabled | 23.31 | 56.90 | 59.80 |
+
+These are images per second, calculated as 256 images divided by the combined time of [two runs](model/native/throughput.csv) per setting. I reversed worker counts in the second run. The timer covers file reads, decoding, letterboxing, upload, inference, candidate copies, NMS and draining the queue. Files were cached. I excluded JSON serialization and did not test a video stream.
+
+The best aggregate result was TensorRT with four workers. Its two runs reached 64.22 and 55.95 images/s. Two workers reached 58.99 and 54.95 images/s. I'd start with two workers and measure on the target host before adding more. In a [preliminary run](model/native/initial-throughput.csv), CPU-side times varied substantially. I switched to reusable input buffers, checked all 128 preprocessed tensors against the original routine and repeated the full comparison. I can't attribute the difference between runs to buffer reuse alone.
+
+## Earlier FP32 experiments
+
+I first moved candidate filtering to the GPU while keeping NMS on the CPU. Then I changed cuDNN settings. The following tests were separate runs on the same shared T4. GPU clocks and workload order varied. Use the baseline within each comparison. The 42.89 ms measurement below and the 37.25 ms measurement above use the same FP32 settings in different runs.
+
+### Detector settings on the T4
 
 I kept the same FP32 model, native mapped filter and fixed GPU input and output addresses. I changed the cuDNN convolution search setting and tested CUDA Graph replay of the detector separately. Each variant ran on all 128 images twice after 12 warm-up runs. The timer includes inference and filtering. It excludes graph capture, upload and NMS.
 
@@ -75,7 +117,7 @@ I tried a second pass to recover the class only for qualifying locations. It too
 
 The ONNX prototype exposed a different problem. In an ONNX Runtime 1.17.1 profile, ArgMax ran on CPU and copied 72 × 33,600 scores (9,676,800 bytes) back to the host. The revised graph finds qualifying locations first and assigns higher priority to earlier classes on ties. The v1.1 standalone profile placed all 25 executed nodes on CUDA. Pooling across classes was slower on my [separate CPU test](model/results/README.md), so the CPU export keeps ReduceMax.
 
-## Test conditions and limits
+## Original FP32 test conditions and limits
 
 I used an NVIDIA T4, a Xeon Gold 6252 and ONNX Runtime 1.17.1 with the CUDA provider. An idle worker also occupied GPU memory. GPU clocks varied during the tests. I rotated the order of variants for each image and reversed it on the following round. The [filter sweep](model/native/filter.csv) ran six rounds after 24 warm-up passes per variant. The [nine-way detector comparison](model/native/detector.csv) ran two rounds after six warm-ups. I kept every timed sample.
 

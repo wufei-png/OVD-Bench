@@ -6,13 +6,13 @@ from path_b import SHAPE
 
 
 class Detector:
-    def __init__(self, image, algorithm="DEFAULT", graph=False):
+    def __init__(self, image, algorithm="DEFAULT", graph=False, path="raw.onnx"):
         options = ort.SessionOptions()
         options.intra_op_num_threads = 4
         ep = "CUDAExecutionProvider"
         config = {"cudnn_conv_algo_search": algorithm,
                   "enable_cuda_graph": "1" if graph else "0"}
-        self.session = ort.InferenceSession("raw.onnx", options, providers=[(ep, config)])
+        self.session = ort.InferenceSession(path, options, providers=[(ep, config)])
         actual = self.session.get_provider_options().get(ep, {})
         if (actual.get("cudnn_conv_algo_search") != algorithm or
                 (actual.get("enable_cuda_graph") == "1") != graph):

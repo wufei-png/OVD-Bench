@@ -1,6 +1,8 @@
 # Add candidate filtering to YOLOv8s-worldv2
 
-For the T4 benchmark, use the [native CUDA guide](native/README.md). Its [cuDNN and CUDA Graph options](native/README.md#choose-a-detector-configuration) run the raw detector and the mapped filter. They require no change to the weights.
+For FP16, TensorRT and overlapped JPEG processing on a T4, follow the [precision and pipeline guide](native/PRECISION.md). It uses the raw detector export from the steps below.
+
+For the FP32 T4 benchmark, use the [native CUDA guide](native/README.md). Its [cuDNN and CUDA Graph options](native/README.md#choose-a-detector-configuration) run the raw detector and the mapped filter. They require no change to the weights.
 
 The [ONNX release](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.1.0) contains two ONNX filters and their checksums. Neither includes detector weights. If you want a detector that takes an image and returns candidates, use the local conversion below. The script downloads nothing from this project at runtime.
 
@@ -18,7 +20,7 @@ The CPU option writes yolov8s-worldv2-coco72-1280-compact-cpu.onnx. Substitute t
 Run these commands from a Linux shell with Python 3.12. The export runs on CPU. I used Python 3.12.11 and the package versions below. Allow room for the Python dependencies, the checkpoint and two ONNX files of about 50 MiB each.
 
 ```sh
-git clone --branch v1.3.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone --branch v1.4.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter/model
 python3.12 -m venv .venv
 . .venv/bin/activate
