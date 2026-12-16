@@ -1,3 +1,5 @@
+This page records the 72-class v1.4.0 experiments. For the current 80-class benchmark see the [release report](README.md). For the original scripts use [the historical source](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.4.0).
+
 # YOLO-World on an NVIDIA T4 from FP32 to TensorRT
 
 On the same 128 COCO128 images, my fastest previous FP32 configuration took a median of 37.25 ms per image. Switching to a mixed-precision ONNX graph brought that down to 20.16 ms. TensorRT with FP16 enabled took 9.83 ms. Both half-precision paths beat FP32 on every paired run, but they did change some detections.

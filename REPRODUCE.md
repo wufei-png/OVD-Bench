@@ -1,58 +1,70 @@
-# Reproduce the YOLO-World experiments
+# Reproduce the T4 experiments
 
-For the latest [three-backend benchmark](model/native/PRECISION.md), start with the raw model and CUDA filter. The guide covers local TensorRT engine building, FP16 conversion, box evaluation and the JPEG pipeline.
+## Docker
 
-For the earlier **NVIDIA T4** FP32 results on the [front page](README.md), follow the [native CUDA and ONNX Runtime guide](model/native/README.md). It covers the official checkpoint, COCO128 image preparation, detector inference and the separate filter benchmark. For the cuDNN comparison, see [runtime settings](model/native/README.md#compare-runtime-settings). The [conversion guide](model/README.md) also shows how to use the ONNX filters on their own.
-
-## Earlier GTX 1060 replay
-
-The commands below reproduce the [original standalone C++ test](GTX1060.md). It used a separate text encoder and a PCIe Gen3 ×1 link. The T4 runs used the checkpoint's embedded prompts and a Gen3 ×16 link. The archived CSVs in the repository root belong to the GTX 1060 test.
-
-## Start without weights, images or a model runtime
-
-I ran this on Linux with a GTX 1060 6 GB driving the desktop, NVIDIA driver 535.183.01, CUDA 12.1 (nvcc 12.1.105), g++ 9.4.0 and an i7-8700. Choose the target architecture for your GPU in place of sm_61. The 128-image replay loads all the tensors into host memory, so allow about 1.4 GiB plus overhead.
+Use Linux x86-64, GNU Make, Git, Docker and NVIDIA Container Toolkit. The image is pinned to NVIDIA's public TensorRT 24.02 release. Accept NVIDIA's applicable container terms before pulling it. The tested card was a T4 with driver 570.133.07. Expose a single GPU and keep it idle during timing. Allow several GB for downloads and intermediates, plus Docker's image storage. A first run includes engine building and can take tens of minutes.
 
 ```sh
-nvcc -DACTIVE_CLASSES=72 -std=c++17 -O3 -arch=sm_61 -Xcompiler=-march=native replay.cu -o replay
-./replay > my-density.csv
-python3 stats.py
+git clone --branch v1.5.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+cd yolo-world-candidate-filter
+make doctor
+make demo
+make reproduce
+make regression PROMPTS=72
 ```
 
-With no arguments, the benchmark tests eight synthetic candidate counts and writes the results to standard output. The command above saves them in my-density.csv.
-
-The statistics script reads the archived density.csv and coco.csv next to it. It does not read my-density.csv. To summarize your own runs, copy the script to a separate directory and put both of your CSVs there under the names density.csv and coco.csv. Run Python without -O so the validation checks run.
-
-## Replay your outputs
-
-Pass one or more files of exactly 11,289,600 bytes each. Each file holds one contiguous little-endian FP32 tensor of shape [1,84,33600]. Rows 0–3 hold box coordinates and rows 4–75 hold active scores. The scan skips the final eight rows. Use file names without commas.
-
-The executable first tests empty output, class ties, threshold boundaries, ignored slots and the last location. It rejects nonfinite values and files of the wrong length. A difference in counts or ordered 28-byte records stops the run. Discard any partial CSV if the process fails.
+The Dockerfile supplies the GPU toolchain. The first container invocation installs uv 0.13.16 and the [Python dependencies](requirements.txt) into an isolated target under .work. Changing the dependency files changes that target. The scripts use a CPU build of PyTorch for export and the CUDA provider for inference. The [exclude file](excludes.txt) replaces the GUI OpenCV dependency with its headless build. Docker mounts the checkout at /work and writes outputs as the caller. Use GPU=1 or a GPU UUID to select another card. Use paths inside the checkout. If Docker's default DNS cannot reach PyPI or GitHub on a trusted Linux host, add `RUN_FLAGS="--network host"` to the make commands.
 
 ```sh
-./replay raw/*.bin > my-coco.csv
-PROMPTS=72 python3 check.py my-coco.csv raw
-(cd raw && sha256sum -c ../outputs.sha256)
+make demo BACKEND=ort16 ARGS="--images samples"
+make demo BACKEND=trt16 ARGS="--images samples/a.jpg samples/b.jpg"
+make demo PROMPTS="dog,cat,person"
 ```
 
-The first command works with any number of compatible tensors. The next two commands apply to the full COCO128 run. The Python checker uses NumPy to verify counts for 128 images and 1,280 rows. The hashes identify the exact input tensors for this replay. Model exports, CPUs and library versions can affect those hashes.
+Use JPEGs for a directory batch. The first example expects a samples directory you create. Outputs in .work/80/demo include annotated JPEGs and JSON with class names, zero-based COCO indices, scores and clipped xyxy coordinates on the source image. The default demo uses the first example image from COCO128 and the optimized FP32 detector. The precision options change decisions near the score cutoff.
 
-## Optional image preparation
+## Native setup
 
-The local image run used Python 3.10.0, numpy 1.24.4, Pillow 11.3.0, onnxruntime 1.17.1 CPU, ftfy 6.1.2 and regex 2023.12.25. Use [COCO128](https://docs.ultralytics.com/datasets/detect/coco128/) and the [OpenAI CLIP tokenizer](https://github.com/openai/CLIP/tree/main/clip) under their respective terms. Put simple_tokenizer.py and bpe_simple_vocab_16e6.txt.gz next to prepare.py. The script uses 72 literal category names, no templates, RGB centered letterbox, bilinear interpolation and 114 padding.
-
-For the image run, supply two compatible ONNX exports. My YOLOv8s-worldv2 detector took images [1,3,1280,1280] and text_features [1,80,512] and returned output0. The preparation script expects a text encoder that takes int32 input_ids [72,77] and, if present, int64 eot_positions [72]. It reads text_embeds [72,512] and pads the last eight feature rows with zeros.
-
-The repository omits the ONNX exports and raw tensors. You can run the synthetic benchmark without them. Regenerating the same image tensors requires matching exports and preprocessing. Timing will vary even on identical inputs.
+Use CPython 3.10 on Linux x86-64 with CUDA 12.3, cuDNN 9, TensorRT 8.6.3 headers and libraries, g++, curl, nvcc and nvidia-smi. Put shared libraries on the loader path. Set CUDA_HOME and TRT_ROOT to SDK prefixes when using nonstandard locations. The container is the reference environment.
 
 ```sh
-curl -fL https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip -o coco128.zip
-PROMPTS=72 python3 prepare.py detector.onnx text.onnx coco128.zip raw
+python3.10 -m venv .venv
+. .venv/bin/activate
+python -m pip install uv==0.13.16
+uv pip install --excludes excludes.txt -r requirements.txt
+make doctor NATIVE=1
+make demo NATIVE=1
+make reproduce NATIVE=1
 ```
 
-| Input | SHA-256 |
+The native launcher expects nvidia-smi to list one GPU. Use Docker for isolation on a multi-GPU machine.
+
+## Stages and restart
+
+| Target | Work |
 |---|---|
-| coco128.zip | 61e5e3028863d8ffc3b81d6a514603954889f0edd5e4b44c4ce60b2da99aeb8e |
-| simple_tokenizer.py | d1b09f10ed3d1e2c343619cb98cbfacb92363dd8607526a43aa7fe2d60d15bad |
-| bpe_simple_vocab_16e6.txt.gz | 924691ac288e54409236115652ad4aa250f48203de50a9e4722a6ecd48d6804a |
-| detector.onnx | e4291b91c9bbbab715fe384e4a7415425ace583d3f45d7fba41fc5b436af5dfd |
-| text.onnx | bcfd29f91dec409a050a04e560a4c9068a721246697be4cf2b0f45b677ff022b |
+| doctor | Check the CUDA device, Python imports and build commands |
+| fetch | Download and SHA-256 check the [official checkpoint](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-worldv2.pt) and [COCO128](https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip), join labels by filename and write dataset.json |
+| export / compile | Export FP32 graphs or compile the class-specific kernel |
+| build | Prepare mixed FP16 ONNX and build a TensorRT plan locally |
+| verify | Check thresholds, ties, provider placement and CPU vs CUDA selection, then time the baseline paths |
+| benchmark / evaluate | Compare three detectors and evaluate predictions, or repeat evaluation from candidates.npz |
+| pipeline | Time cached JPEG files through CPU NMS at 0, 2 and 4 workers |
+| study | Compare six active prefixes of the same 80-class output, including controlled candidate densities |
+| report | Regenerate plots, side-by-side images and Markdown from the measured files |
+| reproduce | Run the complete 80-class workflow |
+| regression PROMPTS=72 | Run the 72-class benchmark and compare to the public v1.4.0 source |
+
+Results, converted models and binaries live in .work under a separate directory for each ordered vocabulary. Supply a count for the first K classes, or a comma-separated list of exact [COCO names](model/vocabulary.py). The exporter places their corresponding checkpoint embeddings in the requested order and zeroes unused rows. The decoder reads only those rows. The graph still has 80 slots. The study instead holds all 80 embeddings fixed and varies only the downstream scan. It runs only for the default vocabulary.
+
+Repeat the same command after a failure. Downloads retry and verify hashes. Export, compilation, engine and tensor stages reuse files only when their configuration, source and output digests match. Use `ARGS=--force` to rebuild. Benchmark stages rerun so cached timings cannot pass as new measurements. Discard stale results after an interrupted run. Do not share .work across simultaneous writers. Rebuild engines on a new machine or after changing SDKs. Load only trusted plans.
+
+Report generation needs latency.csv, stages.csv, quality.csv, throughput.csv, candidates.npz and the matching images. The prompt chart additionally needs study.csv. Agreement means the same location/class pairs after NMS. A difference example has a changed class histogram. The renderer considers only images with [source credits](model/native/credits.json) and omits a panel if no example qualifies.
+
+The older [GTX 1060 instructions](HISTORICAL_REPLAY.md) use a separate encoder. They are not prerequisites for any release target.
+
+## Environment provenance
+
+The Docker build pins the public NVIDIA container digest. It contains the CUDA compiler, cuDNN and TensorRT SDK. Python packages install on the first run inside the container rather than during image construction. The checkout, including its hidden .work directory, is mounted read-write. Do not mount untrusted model plans or caches. The native route uses the same commands with NATIVE=1 and your own toolchain. GPU tests are not part of the GitHub CPU check.
+
+The standalone versioned ONNX filter downloads from v1.1.0 use 72 classes. Do not apply them to the 80-class results. The new exporter writes v11.onnx for the selected class count in each run directory. Nothing under .work is uploaded by the scripts.

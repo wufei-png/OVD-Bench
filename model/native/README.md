@@ -6,7 +6,7 @@ The FP32 detector below runs in ONNX Runtime. Its full FP32 output stays in a pr
 
 ## Build and run
 
-Start with the [model setup](../README.md). Use v1.4.0 for these scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
+Start with the [model setup](../README.md). If you used make fetch, copy .work/yolov8s-worldv2.pt to model/ and link .work/80/images to model/images before running the manual commands. Use v1.5.0 for these scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
 
 ```sh
 cd native
@@ -14,9 +14,9 @@ export PYTHONPATH=..
 python export_variants.py ../yolov8s-worldv2.pt
 ```
 
-This builds all eight graphs for the comparisons. If you only want the native path, run the standard converter with --raw and copy yolov8s-worldv2-coco72-1280-raw.onnx to raw.onnx in this directory instead. No weights are included.
+This builds all eight graphs for the comparisons. If you only want the native path, run the standard converter with --raw and copy yolov8s-worldv2-coco80-1280-raw.onnx to raw.onnx in this directory instead. No weights are included.
 
-For inference use an environment with NumPy, Pillow and ONNX Runtime GPU matched to your CUDA and cuDNN libraries. I used Python 3.10, NumPy 1.24.4, Pillow 11.3.0, ONNX Runtime 1.17.1 CUDA, nvcc 12.1.105 and driver 570.133.07. The example build targets a T4 and a Haswell-capable x86 CPU. Change both architecture flags as needed. Use one visible CUDA device. The default workspace requires mapped host memory.
+For inference use an environment with NumPy, Pillow and ONNX Runtime GPU matched to your CUDA and cuDNN libraries. I used Python 3.10, NumPy 1.26.4, Pillow 11.3.0, ONNX Runtime 1.20.2 CUDA, nvcc 12.3 and driver 570.133.07. The example build targets a T4 and a Haswell-capable x86 CPU. Change both architecture flags as needed. Use one visible CUDA device. The default workspace requires mapped host memory.
 
 ```sh
 export PYTHONPATH=..
@@ -76,6 +76,6 @@ For each image the scripts rotate the first variant, then reverse the order on t
 
 The filter sweep starts with the raw tensor already on the GPU. The other runs start with a preprocessed GPU image and include detector inference. Each timer stops with ordered CPU candidates, including any synchronization needed for readback. Binding setup, upload, image decoding, correctness checks, NMS and video I/O are outside the timer. In native modes the preallocated detector output is shared across calls. The allocate mode allocates the candidate buffer and count per call. It does not reallocate the detector output.
 
-For the first nine-way detector comparison, the Python wrapper built a NumPy view per call. The final wrapper caches the view and slices it to the returned count. The isolated filter sweep and the three-way repeat used this final wrapper. The graphs, candidate rules and original kernel modes are unchanged. The original nine-way run used six warm-up passes per path. All CSV files retain every timed sample.
+For the first nine-way detector comparison, the Python wrapper built a NumPy view per call. The final wrapper caches the view and slices it to the returned count. The isolated filter sweep and the three-way repeat used this final wrapper. The graphs, candidate rules and original kernel modes are unchanged. The historical nine-way run used six warm-up passes per path. All CSV files retain every timed sample.
 
 [Results and interpretation](../../README.md) · [Filter sweep](filter.csv) · [Nine-way detector run](detector.csv) · [Three-way repeat](repeat.csv)
