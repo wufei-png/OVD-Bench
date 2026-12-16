@@ -41,9 +41,10 @@ class Runtime:
                 raise RuntimeError("CUDA required")
             self.has_text = len(self.session.get_inputs()) == 2
         self.count = 0
+        self.repeat = False
         self.last = None
 
-    def bind(self, text, capacity=None):
+    def bind(self, text, capacity=None, repeat=False):
         count = text.shape[1]
         capacity = count if capacity is None else capacity
         if (
@@ -52,7 +53,11 @@ class Runtime:
             or text.dtype != np.float32
         ):
             raise ValueError("Expected FP32 [1,K,512] within 1..80")
-        if capacity == self.count and np.array_equal(self.last, text):
+        if (
+            capacity == self.count
+            and repeat == self.repeat
+            and np.array_equal(self.last, text)
+        ):
             return
         self.active = count
         shape = (1, 4 + capacity, 33600)
@@ -67,6 +72,8 @@ class Runtime:
         if self.has_text:
             host = np.zeros((1, capacity, 512), np.float32)
             host[:, :count] = text
+            if repeat:
+                host[:, count:] = text[:, :1]
             upload(self.features, host)
         if self.trt:
             if self.has_text:
@@ -86,6 +93,7 @@ class Runtime:
             if self.has_text:
                 self.io.bind_ortvalue_input("text", self.features)
             self.io.bind_ortvalue_output("output0", self.output)
+        self.repeat = repeat
         self.count = capacity
         self.last = text.copy()
 

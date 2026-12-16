@@ -44,11 +44,11 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
     for tag in tags:
         prepare(tag)
         stage(tag, [tag + ".onnx"], lambda: py("vocab_export.py", tag))
-        if action == "open-bench" or (
+        if action in ("open-bench", "open-pair") or (
             action == "open-demo" and args.backend == "ort16"
         ):
             stage(tag + "-half", [tag + "-half.onnx"], lambda: py("fp16.py", tag))
-        trt = action in ("open-bench", "open-profiles") or (
+        trt = action in ("open-bench", "open-profiles", "open-pair") or (
             action in ("open-demo", "open-eval") and args.backend == "trt16"
         )
         if trt:
@@ -74,11 +74,13 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
             *(paths or [base / "80/images/000000000009.jpg"]),
         )
     py("prompts.py")
+    if action == "open-pair":
+        return py("head_to_head.py")
     if action == "open-sensitivity":
         py("sensitivity.py")
         os.environ["PROMPTS"] = "1"
         return py("person_eval.py")
-    if action in ("open-check", "open-deploy"):
+    if action in ("open-check", "open-deploy", "open-padding"):
         files = [
             f"{m}-{mode}-{k}.onnx"
             for m in tags
@@ -86,6 +88,8 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
             for mode in (["exact", "frozen", "fold"] if k in (5, 80) else ["exact"])
         ]
         stage("deployment", files, lambda: py("deployment.py"))
+        if action == "open-padding":
+            return py("padding.py")
         if action == "open-check":
             return py("check_open.py", "../80/images")
     if action == "open-eval":

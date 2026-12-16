@@ -66,7 +66,11 @@ def demo(args):
     try:
         with Filter() as workspace:
             for j, words in enumerate(groups):
-                net.bind(encoder.features(words))
+                net.bind(
+                    encoder.features(words),
+                    80 if args.pad else None,
+                    repeat=args.pad == "repeat",
+                )
                 for i, path in enumerate(args.images):
                     upload(image, np.ascontiguousarray(preprocess(path)))
                     rows = nms(net.run(workspace))
@@ -77,6 +81,9 @@ def demo(args):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--pad", choices=["zero", "repeat"], help="force an 80-row text input"
+    )
     p.add_argument("--model", choices=["world", "yoloe"], default="world")
     p.add_argument("--backend", choices=["ort32", "ort16", "trt16"], default="ort32")
     p.add_argument("--words", action="append", required=True)
