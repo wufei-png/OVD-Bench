@@ -4,7 +4,7 @@ If I have only five prompts, should I pad them to 80, build a five-class engine 
 
 The biggest surprise was a change in detections. With YOLO-World, padding a single embedding with zeros sometimes changed the winning boxes, even though the decoder ignored every padded score. That makes padding a model behavior question as well as a performance question.
 
-[Try it locally](OPEN.md) · [Vocabulary sensitivity and dataset results](EVALUATION.md) · [Earlier fixed-slot study](FIXED.md)
+[Try it locally](OPEN.md) · [Vocabulary sensitivity and dataset results](EVALUATION.md) · [Earlier fixed-slot study](FIXED.md) · [Pinned readback comparison](ROWS.md)
 
 ## What actually changes
 

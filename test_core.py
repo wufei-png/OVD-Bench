@@ -88,3 +88,46 @@ class VocabularyTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(values)
         self.assertEqual(len(validate(list(map(str, range(80))))), 80)
+
+
+class RowReadbackTests(unittest.TestCase):
+    def test_payload_and_order(self):
+        from rows import COUNTS, ORDERS, payload
+
+        self.assertEqual(payload("selected", 1, 0), 672000)
+        self.assertEqual(payload("selected", 80, 0), payload("contiguous", 80, 0))
+        self.assertEqual(payload("mapped", 5, 32), 900)
+        for k in COUNTS:
+            orders = [ORDERS[(r + k) % 6] for r in range(6)]
+            self.assertEqual(len(set(orders)), 6)
+            for m in ORDERS[0]:
+                self.assertEqual(
+                    sorted(row.index(m) for row in orders), [0, 0, 1, 1, 2, 2]
+                )
+
+    def test_check_rows(self):
+        from rows_summary import load
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "incomplete.csv"
+            path.write_text(
+                "sample,round,k,position,mode,candidates,boxes,bytes,filter_us,total_us\n"
+                "a,0,1,0,selected,0,0,672000,3,50\n"
+            )
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                load(path, False)
+
+    def test_published_readback_summaries(self):
+        import io
+        from contextlib import redirect_stdout
+        from pathlib import Path
+        from rows_summary import summarize
+
+        folder = Path(__file__).parent / "results" / "rows"
+        for name in ("real", "density"):
+            with self.subTest(name=name), redirect_stdout(io.StringIO()) as output:
+                summarize(folder / f"{name}.csv", name == "density")
+                expected = (folder / f"{name}-summary.csv").read_text()
+                self.assertEqual(output.getvalue(), expected)

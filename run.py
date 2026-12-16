@@ -174,7 +174,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "action",
-        choices="doctor fetch export compile demo verify build benchmark evaluate pipeline study report regression reproduce open-demo open-freeze open-check open-bench open-ort open-deploy open-profiles open-sensitivity open-pair open-padding open-eval".split(),
+        choices="doctor fetch export compile demo verify build benchmark evaluate pipeline study report regression reproduce rows open-demo open-freeze open-check open-bench open-ort open-deploy open-profiles open-sensitivity open-pair open-padding open-eval".split(),
     )
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--images", type=Path, nargs="+")
@@ -199,7 +199,7 @@ def main():
     force = args.force
     if a.startswith("open-") and IDS != tuple(range(80)):
         parser.error("Use --words with the open workflow, not PROMPTS")
-    if a == "study" and IDS != tuple(range(80)):
+    if a in ("rows", "study") and IDS != tuple(range(80)):
         parser.error("Use PROMPTS=80 for the fixed-vocabulary study")
     if a == "regression" and IDS != tuple(range(72)):
         parser.error("Use PROMPTS=72 for regression")
@@ -291,6 +291,16 @@ def main():
         return
     if a == "demo" and args.backend == "ort32":
         return py("render.py", "demo", args.backend, *inputs)
+    if a == "rows":
+        for n in (1, 5, 20, 40):
+            stage(f"compile-{n}", [f"filter-{n}.so"], lambda: compile_cuda(n))
+        for prefix, options in [("density", ["--synthetic"]), ("real", [])]:
+            name = prefix + ".csv"
+            py("rows.py", *options, "--out", name + ".tmp")
+            py("rows_summary.py", name + ".tmp", *options, csv=prefix + "-summary.csv")
+            Path(name + ".tmp").replace(name)
+        call(sys.executable, ROOT / "tools" / "plot_rows.py", ".")
+        return
     if a not in ("verify", "study"):
         stage("fp16", ["half.onnx"], lambda: py("fp16.py"))
         if a != "demo" or args.backend == "trt16":

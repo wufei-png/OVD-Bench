@@ -4,6 +4,8 @@ For mixed precision, TensorRT and the image pipeline including NMS, see [the pre
 
 The FP32 detector below runs in ONNX Runtime. Its full FP32 output stays in a preallocated GPU buffer. The CUDA kernel in [filter.cu](filter.cu) scans the active score rows, returns qualifying records and restores their original order on the host. The examples stop before NMS.
 
+For the [paired comparison through CPU NMS](../../ROWS.md), run `make rows` from the repository root. In `Filter.run`, `selected` copies the four coordinate rows and the first K score rows in a single transfer into a reusable pinned buffer. It uses the same CPU scan as `contiguous`, which copies all 84 rows. K comes from the compiled filter. Neither mode gathers scattered class IDs.
+
 ## Build and run
 
 Start with the [model setup](../README.md). If you used make fetch, copy .work/yolov8s-worldv2.pt to model/ and link .work/80/images to model/images before running the manual commands. Use v1.5.0 for these scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.

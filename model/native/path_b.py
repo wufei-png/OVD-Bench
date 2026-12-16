@@ -17,6 +17,7 @@ MODES = (
     "mapped_two_pass",
     "four_way",
     "four_way_128",
+    "selected",
 )
 SHAPE = (1, 84, 33600)
 

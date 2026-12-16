@@ -4,12 +4,14 @@ I compared YOLOv8s-worldv2 and YOLOE-v8s on the same T4. YOLOE was faster in 958
 
 Both detectors now accept text at runtime. Change the words or the number of classes without rebuilding the engine. For the original fixed COCO pipeline, use [the v1.5 report](FIXED.md) and [reproduction guide](REPRODUCE.md).
 
+**Fixed COCO model, one active class.** Copying just the four box rows and one score row saved 1.010 ms over full CPU readback. Mapped GPU filtering led that smaller copy by only 0.137 ms through CPU NMS. At 80 classes its lead was 2.765 ms. [See the paired T4 results](ROWS.md) or run `make rows`.
+
 ## Run a detector
 
 Use Linux x86-64, Docker with NVIDIA Container Toolkit, Git, Make and a CUDA GPU. The first run downloads the public detector, its text encoder, the tokenizer and COCO128. Allow several GB for the image, packages and weights. Use a single visible GPU.
 
 ```sh
-git clone --branch v1.9.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone --branch v1.10.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter
 make open-demo ARGS='--model world --words "bowl,broccoli" --words "a plate of food"'
 make open-demo ARGS='--model yoloe --words "bowl,broccoli" --words "a plate of food"'
@@ -38,6 +40,6 @@ The earlier [fixed-slot sweep](FIXED.md#how-many-prompts-justify-gpu-filtering) 
 
 The chart shows the full 128-image sweep, with each model measured in a separate block. The [paired comparison](results/open/paired-summary.csv) alternates the models on the same inputs. Use the paired run to compare model speeds. The [evaluation report](EVALUATION.md) explains the accuracy tradeoff and why adding other words affected person detections.
 
-The release combines dynamic vocabulary, the YOLOE comparison, deployment experiments and dataset evaluation. It includes no video benchmark. The [historical release](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.5.0) remains available unchanged.
+This release adds a [pinned CPU readback comparison](ROWS.md) to the dynamic vocabulary, deployment and evaluation studies. It includes no video benchmark. The [historical release](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.5.0) remains available unchanged.
 
 Code is distributed under [AGPL-3.0](LICENSE). See [usage limits](NOTICE.md) and the [source links](OPEN.md) for upstream terms. The repository does not redistribute model weights, text features, datasets or TensorRT plans.

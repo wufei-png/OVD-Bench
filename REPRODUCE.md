@@ -5,7 +5,7 @@
 Use Linux x86-64, GNU Make, Git, Docker and NVIDIA Container Toolkit. The image is pinned to NVIDIA's public TensorRT 24.02 release. Accept NVIDIA's applicable container terms before pulling it. The tested card was a T4 with driver 570.133.07. Expose a single GPU and keep it idle during timing. Allow several GB for downloads and intermediates, plus Docker's image storage. A first run includes engine building and can take tens of minutes.
 
 ```sh
-git clone --branch v1.5.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone --branch v1.10.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter
 make doctor
 make demo
@@ -53,9 +53,10 @@ The native launcher expects nvidia-smi to list one GPU. Use Docker for isolation
 | study | Compare six active prefixes of the same 80-class output, including controlled candidate densities |
 | report | Regenerate plots, side-by-side images and Markdown from the measured files |
 | reproduce | Run the complete 80-class workflow |
+| rows | [Pinned prefix vs full readback vs mapped filtering](ROWS.md) through CPU NMS, plus a filter-only density sweep |
 | regression PROMPTS=72 | Run the 72-class benchmark and compare to the public v1.4.0 source |
 
-Results, converted models and binaries live in .work under a separate directory for each ordered vocabulary. Supply a count for the first K classes, or a comma-separated list of exact [COCO names](model/vocabulary.py). The exporter places their corresponding checkpoint embeddings in the requested order and zeroes unused rows. The decoder reads only those rows. The graph still has 80 slots. The study instead holds all 80 embeddings fixed and varies only the downstream scan. It runs only for the default vocabulary.
+Results, converted models and binaries live in .work under a separate directory for each ordered vocabulary. Supply a count for the first K classes, or a comma-separated list of exact [COCO names](model/vocabulary.py). The exporter places their corresponding checkpoint embeddings in the requested order and zeroes unused rows. The decoder reads only those rows. The graph still has 80 slots. Both `study` and `rows` keep all 80 embeddings fixed and vary the downstream scan. They require the default vocabulary. Run `make rows` separately from `make reproduce`.
 
 Repeat the same command after a failure. Downloads retry and verify hashes. Export, compilation, engine and tensor stages reuse files only when their configuration, source and output digests match. Use `ARGS=--force` to rebuild. Benchmark stages rerun so cached timings cannot pass as new measurements. Discard stale results after an interrupted run. Do not share .work across simultaneous writers. Rebuild engines on a new machine or after changing SDKs. Load only trusted plans.
 

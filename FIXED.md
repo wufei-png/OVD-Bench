@@ -89,7 +89,7 @@ Images per second are computed as 256 images divided by the total time across [t
 
 ## How many prompts justify GPU filtering?
 
-The model always computed all 80 embedded prompts. I scanned the first K score rows on the CPU or GPU. The lists are nested in [official model order](results/80/prefixes.json), so one prompt means person and five means person, bicycle, car, motorcycle and airplane. The image, text features, output shape and detector stayed fixed. The detector work stays fixed. Class composition and candidate density still change together in this sweep. A model that changes its class dimension at runtime could behave differently.
+The model always computed all 80 embedded prompts. I scanned the first K score rows on the CPU or GPU. The lists are nested in [official model order](results/80/prefixes.json), so one prompt means person and five means person, bicycle, car, motorcycle and airplane. The image, text features, output shape and detector stayed fixed. Class composition and candidate density still change together in this sweep. A model that changes its class dimension at runtime could behave differently.
 
 | K | Median candidates | Bytes returned | CPU filter µs | CUDA filter µs | CPU total ms | CUDA total ms | CUDA wins / 256 |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -100,15 +100,15 @@ The model always computed all 80 embedded prompts. I scanned the first K score r
 | 72 | 32.0 | 900 | 2227.3 | 157.6 | 80.65 | 78.25 | 147 |
 | 80 | 33.5 | 942 | 2365.0 | 163.0 | 81.21 | 77.79 | 162 |
 
-Each total includes inference and the indicated filter. Wins compare whole-path times on paired inputs. Payload includes a four-byte count. The [raw sweep](results/80/study.csv) rotates the prefix order and alternates CPU and GPU. For each K I ran 256 pairs for each timed region, after two warm-up images. The integrated run uses DEFAULT cuDNN algorithm search with CUDA Graph replay. The CPU reference always copies all 10.77 MiB, even for one active row. An implementation that copies just the needed rows would have a different crossover point.
+Each total includes inference and the indicated filter. Wins compare whole-path times on paired inputs. Payload includes a four-byte count. The [raw sweep](results/80/study.csv) rotates the prefix order and alternates CPU and GPU. For each K I ran 256 pairs for each timed region, after two warm-up images. The integrated run uses DEFAULT cuDNN algorithm search with CUDA Graph replay. The CPU reference always copies all 10.77 MiB, even for one active row. In a [separate paired run through CPU NMS](ROWS.md), copying only the box rows and first K score rows cut the K=1 transfer to 0.64 MiB. The filter-only crossover moved down to between 1,024 and 2,048 survivors in the density sweep.
 
 ![Prompt count, return payload and controlled density](results/80/report/prompts.png)
 
 Adding classes also changes which objects can qualify. I controlled for that by generating tensors with precisely 0, 32, 512, 8,192 or 33,600 surviving locations, all in class zero. For each density, the same locations were used across K. I ran 12 paired measurements per cell after four warm-ups. The [summary](results/80/scan-summary.csv) includes P50, P95, payload size and paired GPU wins.
 
-With 32 survivors, CPU time divided by GPU time was 10.4 at one prompt and 14.0 at 80. When all 33,600 locations qualified the ratios were 0.57 at one prompt, 0.99 at 40 and 1.15 at 80. A ratio below one favors the CPU. The GPU path has to return and reorder every record in the dense case.
+With 32 survivors, full-readback CPU time divided by GPU time was 10.4 at one prompt and 14.0 at 80. When all 33,600 locations qualified the ratios were 0.57 at one prompt, 0.99 at 40 and 1.15 at 80. A ratio below one favors the CPU. The GPU path has to return and reorder every record in the dense case.
 
-On COCO128 the GPU won 256 of 256 filter-only pairs at K=1 and 256 at K=80. The ratios of median CPU to GPU filtering times were 10.2 and 14.5. With inference included, the corresponding median reductions were 1.6% and 4.2%. The detector work stays fixed. Small changes in its timing can exceed the cost of scanning extra rows. These numbers cannot tell us how a smaller detector head would scale.
+Against full readback on COCO128 the GPU won 256 of 256 filter-only pairs at K=1 and 256 at K=80. The ratios of median CPU to GPU filtering times were 10.2 and 14.5. With inference included, the corresponding median reductions were 1.6% and 4.2%. The detector work stays fixed. Small changes in its timing can exceed the cost of scanning extra rows. These numbers cannot tell us how a smaller detector head would scale.
 
 ## Regression and earlier results
 

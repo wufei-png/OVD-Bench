@@ -169,6 +169,11 @@ extern "C" void destroy_filter(void *ptr) {
 static int run(void *ptr, const float *raw, int mode, int *count, Row **out,
                int active) {
   auto w = static_cast<Workspace *>(ptr);
+  // The four coordinate rows and first K score rows form one contiguous
+  // prefix. Reuse the same pinned allocation and CPU scan as full readback.
+  const bool selected = mode == 11;
+  if (selected)
+    mode = 2;
   if (!w || !raw || !count || !out || mode < 0 || mode > 10)
     return int(cudaErrorInvalidValue);
   // Keep allocations stable once a mode is used. Mapped-only callers never
@@ -187,7 +192,9 @@ static int run(void *ptr, const float *raw, int mode, int *count, Row **out,
     auto &cpu = *w->cpu;
     if (!cpu.host)
       CHECK(cudaMallocHost(&cpu.host, bytes));
-    CHECK(cudaMemcpy(cpu.host, raw, bytes, cudaMemcpyDeviceToHost));
+    constexpr size_t prefix = (4 + K) * N * sizeof(float);
+    CHECK(cudaMemcpy(cpu.host, raw, selected ? prefix : bytes,
+                     cudaMemcpyDeviceToHost));
     if (mode == 0) {
       if (!cpu.copy)
         cpu.copy.reset(new (std::nothrow) float[84 * N]);

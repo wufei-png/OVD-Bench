@@ -1,5 +1,9 @@
 # Reproduction record
 
+The fresh-clone checks below cover v1.5.0. The [v1.10.0 readback experiment](ROWS.md) ran separately on another T4 with a Xeon Silver 4216. I ran its two benchmark scripts directly and regenerated the summaries and plot from the CSV files. I did not repeat the entire Docker bootstrap for this follow-up.
+
+## Original fixed-model run
+
 The test host had a Tesla T4 on a Gen3 ×16 link and an Intel Xeon Gold 6252. I selected one GPU with 16 GB of memory, checked that its existing worker was idle and ran in a separate Docker container. I did not lock clocks or change the service. The worker continued to occupy some GPU memory. The CPU affinity allowed logical CPUs 0–23. Docker mounted only the fresh checkout. I kept the devices and inference settings the same for each paired comparison.
 
 ## Environment
