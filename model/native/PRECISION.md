@@ -38,7 +38,7 @@ Set --workers 0 for serial processing. A positive number sets the size of the JP
 
 ```sh
 python precision.py > local-latency.csv
-python summary.py local-latency.csv 2
+python summary.py local-latency.csv 2 --per-variant-counts
 python pipeline.py > local-throughput.csv
 ```
 
