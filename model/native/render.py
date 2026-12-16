@@ -45,7 +45,7 @@ def annotate(fig, ax, image, rows, title):
     found = []
     for box, row in zip(corners(rows), rows):
         index = int(row[1])
-        b = (box - [((1280 - dw) // 2), ((1280 - dh) // 2)] * 2) * [w / dw, h / dh] * 2
+        b = (box - [((1280 - dw) // 2), ((1280 - dh) // 2)] * 2) * ([w / dw, h / dh] * 2)
         l, t, r, bottom = np.clip(b, 0, [w, h] * 2)
         color = ["#035cba", "#cf4108", "#096746", "#8437ac"][IDS[index] % 4]
         ax.add_patch(

@@ -32,3 +32,15 @@ class Tests(unittest.TestCase):
         )
         np.testing.assert_array_equal(nms(rows), rows[[0, 2]])
         self.assertEqual(nms(rows[:0]).shape, (0, 7))
+
+class Rendering(unittest.TestCase):
+    def test_letterbox(self):
+        from PIL import Image
+        import matplotlib.pyplot as plt
+        from model.native.render import annotate
+
+        fig,ax=plt.subplots()
+        boxes=np.array([[3,0,.9,640,640,1280,640]],np.float32)
+        results=annotate(fig,ax,Image.new("RGB",(640,320)),boxes,"test")
+        self.assertEqual(results[0]["xyxy"],[0,0,640,320])
+        plt.close(fig)
