@@ -6,8 +6,12 @@
 #include <memory>
 #include <new>
 
+#ifndef ACTIVE_CLASSES
+#define ACTIVE_CLASSES 80
+#endif
+static_assert(ACTIVE_CLASSES >= 1 && ACTIVE_CLASSES <= 80);
 namespace {
-constexpr int N = 33600, K = 72, bytes = 84 * N * sizeof(float);
+constexpr int N = 33600, K = ACTIVE_CLASSES, bytes = 84 * N * sizeof(float);
 struct Row {
   float index, label, score, box[4];
 };
@@ -147,6 +151,7 @@ struct Temporary {
     if (err != cudaSuccess)                                                    \
       return int(err);                                                         \
   } while (0)
+extern "C" int active_classes() { return K; }
 extern "C" int create_filter(void **out) {
   auto w = new (std::nothrow) Workspace;
   if (!w)

@@ -1,0 +1,10 @@
+torch @ https://download.pytorch.org/whl/cpu/torch-2.10.0%2Bcpu-cp310-cp310-manylinux_2_28_x86_64.whl
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.25.0%2Bcpu-cp310-cp310-manylinux_2_28_x86_64.whl
+onnxruntime-gpu @ https://aiinfra.pkgs.visualstudio.com/2692857e-05ef-43b4-ba9c-ccf1c22c437c/_packaging/9387c3aa-d9ad-4513-968c-383f6f7f53b8/pypi/download/onnxruntime-gpu/1.17.1/onnxruntime_gpu-1.17.1-cp310-cp310-manylinux_2_28_x86_64.whl#sha256=e34ecb2b527ee1265135ae74cd99ea198ff344b8221929a920596a1e461e2bbb
+ultralytics==8.4.23
+numpy==1.26.4
+onnx==1.16.0
+pillow==11.3.0
+pycocotools==2.0.7
+matplotlib==3.10.7
+opencv-python==4.11.0.86

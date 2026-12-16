@@ -1,0 +1,4 @@
+*
+!requirements.txt
+!.uv-cache
+!.uv-cache/**

@@ -13,7 +13,11 @@ void check(cudaError_t status) {
   if (status != cudaSuccess)
     throw runtime_error(cudaGetErrorString(status));
 }
-constexpr int N = 33600, K = 72, elements = 84 * N,
+#ifndef ACTIVE_CLASSES
+#define ACTIVE_CLASSES 80
+#endif
+static_assert(ACTIVE_CLASSES >= 1 && ACTIVE_CLASSES <= 80);
+constexpr int N = 33600, K = ACTIVE_CLASSES, elements = 84 * N,
               bytes = elements * sizeof(float);
 constexpr float cutoff = 0.15f;
 struct Detection {
@@ -131,12 +135,12 @@ int main(int argc, char **argv) {
   vector<float> x(elements);
   r.run("empty", x, -1, 0, 0);
   x[4 * N] = nextafterf(cutoff, 0);
-  x[5 * N + 1] = x[7 * N + 1] = cutoff;
-  x[75 * N + N - 1] = nextafterf(cutoff, 1);
-  x[76 * N] = 1;
+  x[4 * N + 1] = x[(3 + K) * N + 1] = cutoff;
+  x[(3 + K) * N + N - 1] = nextafterf(cutoff, 1);
+  if (K < 80) x[(4 + K) * N] = 1;
   r.run("boundary", x, -1, 1, 2);
-  if (r.cpu[0].anchor != 1 || r.cpu[0].label != 1 || r.cpu[1].anchor != N - 1 ||
-      r.cpu[1].label != 71)
+  if (r.cpu[0].anchor != 1 || r.cpu[0].label != 0 || r.cpu[1].anchor != N - 1 ||
+      r.cpu[1].label != K - 1)
     throw runtime_error("boundary");
   printf("sample,round,order,candidates,cpu_us,gpu_us,copy_us\n");
   vector<vector<float>> data;

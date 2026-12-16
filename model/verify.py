@@ -1,8 +1,10 @@
 """Compare candidate records with a NumPy reference for raw tensors or images."""
+
 import argparse
 from pathlib import Path
 
 import numpy as np
+from vocabulary import K
 import onnxruntime as ort
 
 
@@ -17,33 +19,38 @@ def session(path, cuda):
     return s
 
 
-def reference(raw):
+def reference(raw, active=K):
     if raw.shape != (1, 84, 33600) or not np.isfinite(raw).all():
         raise ValueError("Expected finite FP32 [1,84,33600]")
-    scores = raw[0, 4:76]
+    scores = raw[0, 4 : 4 + active]
     label = scores.argmax(axis=0)
     score = scores.max(axis=0)
-    idx = np.flatnonzero(score >= np.float32(.15))
-    return np.column_stack((idx, label[idx], score[idx], raw[0, :4][:, idx].T)).astype(np.float32)
+    idx = np.flatnonzero(score >= np.float32(0.15))
+    return np.column_stack((idx, label[idx], score[idx], raw[0, :4][:, idx].T)).astype(
+        np.float32
+    )
 
 
 def preprocess(path):
     from PIL import Image
+
     with Image.open(path) as image:
         im = image.convert("RGB")
     w, h = [round(1280 * x / max(im.size)) for x in im.size]
     canvas = Image.new("RGB", (1280, 1280), (114,) * 3)
-    canvas.paste(im.resize((w, h), Image.Resampling.BILINEAR), ((1280-w)//2, (1280-h)//2))
+    canvas.paste(
+        im.resize((w, h), Image.Resampling.BILINEAR), ((1280 - w) // 2, (1280 - h) // 2)
+    )
     return np.asarray(canvas, np.float32).transpose(2, 0, 1)[None] / 255
 
 
 def cases(paths):
     raw = np.zeros((1, 84, 33600), np.float32)
     yield "empty", raw
-    raw[0, 76] = 1
-    raw[0, 4, 0] = np.nextafter(np.float32(.15), np.float32(0))
-    raw[0, [5, 7], 1] = .15
-    raw[0, 75, -1] = np.nextafter(np.float32(.15), np.float32(1))
+    raw[0, 4 + K :] = 1
+    raw[0, 4, 0] = np.nextafter(np.float32(0.15), np.float32(0))
+    raw[0, [4, 3 + K], 1] = 0.15
+    raw[0, 3 + K, -1] = np.nextafter(np.float32(0.15), np.float32(1))
     yield "thresholds", raw
     raw[0, 4] = 1
     yield "full", raw
@@ -55,7 +62,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
     parser.add_argument("inputs", type=Path, nargs="*")
-    parser.add_argument("--raw-model", type=Path, help="compare detectors on images instead")
+    parser.add_argument(
+        "--raw-model", type=Path, help="compare detectors on images instead"
+    )
     parser.add_argument("--cuda", action="store_true")
     args = parser.parse_args()
     model = session(args.model, args.cuda)

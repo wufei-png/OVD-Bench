@@ -13,7 +13,7 @@ The commands below reproduce the [original standalone C++ test](GTX1060.md). It 
 I ran this on Linux with a GTX 1060 6 GB driving the desktop, NVIDIA driver 535.183.01, CUDA 12.1 (nvcc 12.1.105), g++ 9.4.0 and an i7-8700. Choose the target architecture for your GPU in place of sm_61. The 128-image replay loads all the tensors into host memory, so allow about 1.4 GiB plus overhead.
 
 ```sh
-nvcc -std=c++17 -O3 -arch=sm_61 -Xcompiler=-march=native replay.cu -o replay
+nvcc -DACTIVE_CLASSES=72 -std=c++17 -O3 -arch=sm_61 -Xcompiler=-march=native replay.cu -o replay
 ./replay > my-density.csv
 python3 stats.py
 ```
@@ -30,7 +30,7 @@ The executable first tests empty output, class ties, threshold boundaries, ignor
 
 ```sh
 ./replay raw/*.bin > my-coco.csv
-python3 check.py my-coco.csv raw
+PROMPTS=72 python3 check.py my-coco.csv raw
 (cd raw && sha256sum -c ../outputs.sha256)
 ```
 
@@ -46,7 +46,7 @@ The repository omits the ONNX exports and raw tensors. You can run the synthetic
 
 ```sh
 curl -fL https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip -o coco128.zip
-python3 prepare.py detector.onnx text.onnx coco128.zip raw
+PROMPTS=72 python3 prepare.py detector.onnx text.onnx coco128.zip raw
 ```
 
 | Input | SHA-256 |
