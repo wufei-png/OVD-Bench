@@ -55,6 +55,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--raw", action="store_true", help="also write a full-output reference")
+    parser.add_argument("--cpu", action="store_true", help="export ReduceMax for CPU inference")
     args = parser.parse_args()
     if hashlib.sha256(args.checkpoint.read_bytes()).hexdigest() != CHECKPOINT:
         parser.error("Expected the official v8.3.0 release checkpoint. Check its SHA-256.")
@@ -64,4 +65,6 @@ if __name__ == "__main__":
     base = Detector(model).eval()
     if args.raw:
         export(base, Path(TARGET + "-raw.onnx"), "output0", names)
-    export(torch.nn.Sequential(base, CandidateFilter()), Path(TARGET + "-compact.onnx"), "candidates", names)
+    suffix = "-compact-cpu.onnx" if args.cpu else "-compact.onnx"
+    compact = torch.nn.Sequential(base, CandidateFilter(cpu=args.cpu))
+    export(compact, Path(TARGET + suffix), "candidates", names)

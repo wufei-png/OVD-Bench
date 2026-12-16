@@ -6,7 +6,7 @@ I compared copying the full tensor with filtering on the GPU for all 128 images 
 
 ## Try it
 
-[Run the CUDA benchmark](REPRODUCE.md) to test the two paths below. To use the filter in ONNX Runtime, [convert the official checkpoint locally](model/README.md) or [download the filter alone](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.0.0). The ONNX version uses standard operators. Its local conversion uses embedded prompts and produced a different median of 32.5 candidates. All timings here come from the standalone CUDA benchmark.
+[Run the CUDA benchmark](REPRODUCE.md) to test the two paths below. To use the filter in ONNX Runtime, [convert the official checkpoint locally](model/README.md) or [download the filter alone](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.1.0). The ONNX version uses standard operators. Its local conversion uses embedded prompts and produced a different median of 32.5 candidates. The timings below come from the standalone CUDA benchmark. See the [ONNX Runtime measurements](model/results/README.md) for v1.0.0 vs v1.1.0 on CPU and CUDA.
 
 ## What the CPU receives
 
