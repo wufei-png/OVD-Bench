@@ -5,8 +5,9 @@ import sys
 
 
 def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
+    from prompts import COUNTS
     from open_setup import prepare, evaluation_data
-    from prompts import validate, COUNTS
+    from prompts import validate
 
     action = args.action
     if action == "open-demo":
@@ -74,7 +75,9 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
         )
     py("prompts.py")
     if action == "open-sensitivity":
-        return py("sensitivity.py")
+        py("sensitivity.py")
+        os.environ["PROMPTS"] = "1"
+        return py("person_eval.py")
     if action in ("open-check", "open-deploy"):
         files = [
             f"{m}-{mode}-{k}.onnx"
@@ -86,6 +89,8 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
         if action == "open-check":
             return py("check_open.py", "../80/images")
     if action == "open-eval":
+        if args.backend == "trt16":
+            print("Evaluating with the opt5 profile", flush=True)
         evaluation_data()
         py("vocab_eval.py", "prepare")
         suffix = {"ort32": ".onnx", "ort16": "-half.onnx", "trt16": ".opt5.plan"}[
@@ -122,3 +127,5 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
                     csv=f"{tag}-{section}-{k}.csv",
                 )
             os.environ["PROMPTS"] = "80"
+
+    call(sys.executable, base.parent / "tools/open_results.py")

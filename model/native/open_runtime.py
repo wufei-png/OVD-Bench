@@ -22,7 +22,7 @@ class Runtime:
             if self.engine is None:
                 raise RuntimeError("Failed to deserialize engine")
             self.context = self.engine.create_execution_context()
-            self.has_text = self.engine.num_io_tensors == 2
+            self.has_text = self.engine.num_io_tensors == 3
             self.cuda = c.CDLL("libcudart.so.12")
             self.stream = c.c_void_p()
             if self.cuda.cudaStreamCreate(c.byref(self.stream)):
@@ -73,6 +73,9 @@ class Runtime:
                 if not self.context.set_input_shape("text", (1, capacity, 512)):
                     raise ValueError("Unsupported text shape")
                 self.context.set_tensor_address("text", self.features.data_ptr())
+            missing = self.context.infer_shapes()
+            if missing:
+                raise ValueError(f"Unbound TensorRT shape inputs: {missing}")
             if tuple(self.context.get_tensor_shape("output0")) != shape:
                 raise ValueError("Unexpected engine output")
             self.context.set_tensor_address("images", self.image.data_ptr())
