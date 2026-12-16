@@ -186,6 +186,8 @@ def main():
     args = parser.parse_args()
     a = args.action
     force = args.force
+    if a == "study" and IDS != tuple(range(80)):
+        parser.error("Use PROMPTS=80 for the fixed-vocabulary study")
     if a == "regression" and IDS != tuple(range(72)):
         parser.error("Use PROMPTS=72 for regression")
     inputs = [p.resolve() for p in args.images or []]
@@ -223,7 +225,9 @@ def main():
         onnx.__version__,
         np.__version__,
         sp.check_output(["nvcc", "--version"], text=True).splitlines()[-1],
-        os.getenv("NV_TENSORRT_VERSION", ""),
+        os.getenv("TENSORRT_VERSION", ""),
+        os.getenv("CUDNN_VERSION", ""),
+        os.getenv("CUDA_VERSION", ""),
     ]
     print(versions[:-1], flush=True)
     if a == "doctor":
@@ -311,6 +315,7 @@ def main():
         for n in (1, 5, 20, 40, 72):
             stage(f"compile-{n}", [f"filter-{n}.so"], lambda: compile_cuda(n))
         py("study.py", csv="study.csv")
+        call(sys.executable, ROOT / "tools/summarize.py", "study")
     if a == "reproduce":
         py("render.py", "report")
 

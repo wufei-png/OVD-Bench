@@ -41,11 +41,14 @@ def annotate(fig, ax, image, rows, title):
     dw, dh = [round(n * 1280 / max(w, h)) for n in (w, h)]
     ax.imshow(image)
     ax.axis("off")
-    ax.set_title(f"{title}   /   {len(rows)} boxes", loc="left")
+    noun = "box" if len(rows) == 1 else "boxes"
+    ax.set_title(f"{title}   /   {len(rows)} {noun}", loc="left")
     found = []
     for box, row in zip(corners(rows), rows):
         index = int(row[1])
-        b = (box - [((1280 - dw) // 2), ((1280 - dh) // 2)] * 2) * ([w / dw, h / dh] * 2)
+        b = (box - [((1280 - dw) // 2), ((1280 - dh) // 2)] * 2) * (
+            [w / dw, h / dh] * 2
+        )
         l, t, r, bottom = np.clip(b, 0, [w, h] * 2)
         color = ["#035cba", "#cf4108", "#096746", "#8437ac"][IDS[index] % 4]
         ax.add_patch(
@@ -117,6 +120,9 @@ def save(fig, name):
 
 
 def examples():
+    for name in ("agreement", "difference"):
+        for ext in (".txt", ".png"):
+            (OUT / (name + ext)).unlink(missing_ok=True)
     with np.load("candidates.npz") as data:
         samples = sorted({key.split("_")[1] for key in data.files})
         options = []
