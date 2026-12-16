@@ -2,7 +2,7 @@
 
 For the latest [three-backend benchmark](model/native/PRECISION.md), start with the raw model and CUDA filter. The guide covers local TensorRT engine building, FP16 conversion, box evaluation and the JPEG pipeline.
 
-For the earlier **NVIDIA T4** FP32 results on the [front page](README.md), follow the [native CUDA and ONNX Runtime guide](model/native/README.md). It covers the official checkpoint, COCO128 image preparation, detector inference and the separate filter benchmark. For the cuDNN comparison, see [runtime settings](model/native/README.md#compare-runtime-settings). The [conversion guide](model/README.md) also shows how to use the ONNX filters on their own.
+For the earlier **NVIDIA T4** FP32 results on the [front page](FIXED.md), follow the [native CUDA and ONNX Runtime guide](model/native/README.md). It covers the official checkpoint, COCO128 image preparation, detector inference and the separate filter benchmark. For the cuDNN comparison, see [runtime settings](model/native/README.md#compare-runtime-settings). The [conversion guide](model/README.md) also shows how to use the ONNX filters on their own.
 
 ## Earlier GTX 1060 replay
 

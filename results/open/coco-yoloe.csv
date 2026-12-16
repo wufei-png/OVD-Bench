@@ -1,0 +1,2 @@
+dataset,model,images,represented,predictions,AP,AP50,AP75,APs,APm,APl
+coco,yoloe,5000,80,38203,21.422,34.7347,22.3744,15.4661,28.9145,23.4238

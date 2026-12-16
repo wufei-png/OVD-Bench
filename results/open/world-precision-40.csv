@@ -1,0 +1,4 @@
+variant,pre_nms,post_nms,same_candidate_ids_images,same_post_nms_ids_images,ap,ap50,ap75,lost,added,near_cutoff,matched_iou50
+ort16,3782,508,87,109,31.06506,47.18107,30.69347,31,31,51,506
+ort32,3782,509,128,128,31.10932,47.0963,30.86671,0,0,0,509
+trt16,3769,507,80,105,31.07565,46.97119,30.86012,40,27,48,506

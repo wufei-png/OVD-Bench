@@ -1,0 +1,11 @@
+model,k,variant,images,same_ordered_ids,exact,max_score_change_on_shared_ids
+world,1,opt80,32,29,13,0.051459312
+world,5,opt80,32,28,10,0.11139122
+world,20,opt80,32,29,7,0.07935779
+world,40,opt80,32,24,6,0.05331236
+world,80,opt80,32,19,1,0.040484786
+yoloe,1,opt80,32,29,11,0.03515625
+yoloe,5,opt80,32,29,10,0.03515625
+yoloe,20,opt80,32,29,7,0.03515625
+yoloe,40,opt80,32,27,4,0.03515625
+yoloe,80,opt80,32,26,1,0.03515625

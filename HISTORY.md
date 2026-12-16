@@ -1,4 +1,4 @@
-This page records the 72-class v1.4.0 experiments. For the current 80-class benchmark see the [release report](README.md). For the original scripts use [the historical source](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.4.0).
+This page records the 72-class v1.4.0 experiments. For the current 80-class benchmark see the [release report](FIXED.md). For the original scripts use [the historical source](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.4.0).
 
 # YOLO-World on an NVIDIA T4 from FP32 to TensorRT
 

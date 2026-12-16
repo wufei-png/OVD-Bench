@@ -10,6 +10,8 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
     from prompts import validate
 
     action = args.action
+    if args.pad and action != "open-demo":
+        raise ValueError("--pad is only supported by open-demo")
     if action == "open-demo":
         for phrases in args.words or ["person,bowl,broccoli"]:
             validate(phrases.split(","))
@@ -63,8 +65,6 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
     if action == "open-freeze":
         if not args.words or len(args.words) != 1:
             raise ValueError("Pass exactly one --words list")
-        if args.pad:
-            options.extend(["--pad", args.pad])
         return py(
             "freeze.py", args.model, args.words[0], base / "80/images/000000000009.jpg"
         )

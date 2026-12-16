@@ -1,0 +1,11 @@
+model,action,encoded_rows,ms
+world,first,5,4939.992
+world,repeat,0,0.007
+world,reverse,0,0.018
+world,edit,1,36.419
+world,all,75,1937.93
+yoloe,first,5,1634.231
+yoloe,repeat,0,0.008
+yoloe,reverse,0,0.025
+yoloe,edit,1,85.079
+yoloe,all,75,1673.593

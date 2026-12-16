@@ -1,0 +1,2 @@
+dataset,model,images,represented,predictions,AP,AP50,AP75,APs,APm,APl
+coco,world,5000,80,42369,26.6386,41.1116,27.902,21.0117,34.3684,26.6534

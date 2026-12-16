@@ -78,4 +78,4 @@ The filter sweep starts with the raw tensor already on the GPU. The other runs s
 
 For the first nine-way detector comparison, the Python wrapper built a NumPy view per call. The final wrapper caches the view and slices it to the returned count. The isolated filter sweep and the three-way repeat used this final wrapper. The graphs, candidate rules and original kernel modes are unchanged. The historical nine-way run used six warm-up passes per path. All CSV files retain every timed sample.
 
-[Results and interpretation](../../README.md) · [Filter sweep](filter.csv) · [Nine-way detector run](detector.csv) · [Three-way repeat](repeat.csv)
+[Results and interpretation](../../FIXED.md) · [Filter sweep](filter.csv) · [Nine-way detector run](detector.csv) · [Three-way repeat](repeat.csv)
