@@ -6,23 +6,27 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 
-from compare import bindings, gpu, timed
-from path_b import Filter, MODES, SHAPE
-from verify import preprocess, session
+from engine import Detector
+from path_b import Filter, MODES
+from verify import preprocess
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("images", type=Path, nargs="+")
     parser.add_argument("--mode", choices=MODES, default="mapped")
+    parser.add_argument("--conv-search", choices=("DEFAULT", "HEURISTIC"), default="DEFAULT",
+                        help="HEURISTIC can change FP32 scores and coordinates")
+    parser.add_argument("--cuda-graph", action="store_true",
+                        help="capture and replay the fixed-shape detector on compatible GPUs")
     args = parser.parse_args()
-    models = {"raw": session("raw.onnx", True)}
-    output = ort.OrtValue.ortvalue_from_shape_and_type(SHAPE, np.float32, "cuda", 0)
+    image = ort.OrtValue.ortvalue_from_shape_and_type((1, 3, 1280, 1280), np.float32, "cuda", 0)
+    detector = Detector(image, args.conv_search, graph=args.cuda_graph)
     with Filter() as workspace:
         for path in args.images:
-            value = gpu(preprocess(path))
-            ios = bindings(models, value, output, True)
-            rows, _ = timed(args.mode, models, ios, workspace, output, True)
+            image.update_inplace(np.ascontiguousarray(preprocess(path)))
+            detector.io.synchronize_inputs()
+            rows = detector.run(workspace, args.mode)
             print(json.dumps({"image": path.name, "candidates": rows.tolist()}))
 
 

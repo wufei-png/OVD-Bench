@@ -1,4 +1,10 @@
-# Running the comparison
+# Reproduce the YOLO-World experiments
+
+For the **NVIDIA T4** results on the [front page](README.md), follow the [native CUDA and ONNX Runtime guide](model/native/README.md). It covers the official checkpoint, COCO128 image preparation, detector inference and the separate filter benchmark. For the cuDNN comparison, see [runtime settings](model/native/README.md#compare-runtime-settings). The [conversion guide](model/README.md) also shows how to use the ONNX filters on their own.
+
+## Earlier GTX 1060 replay
+
+The commands below reproduce the [original standalone C++ test](GTX1060.md). It used a separate text encoder and a PCIe Gen3 ×1 link. The T4 runs used the checkpoint's embedded prompts and a Gen3 ×16 link. The archived CSVs in the repository root belong to the GTX 1060 test.
 
 ## Start without weights, images or a model runtime
 

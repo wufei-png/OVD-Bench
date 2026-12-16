@@ -4,7 +4,7 @@ The detector runs in ONNX Runtime. Its full FP32 output stays in a preallocated 
 
 ## Build and run
 
-Start with the [model setup](../README.md). Check out v1.2.0 for these scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
+Start with the [model setup](../README.md). Use v1.3.0 for the runtime options and current scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
 
 ```sh
 cd native
@@ -22,9 +22,39 @@ nvcc -O3 -std=c++17 -arch=sm_75 -Xcompiler=-fPIC,-march=haswell --shared filter.
 python detect.py ../images/000000000009.jpg
 ```
 
-Each JSON line contains a file name and rows of [location, class, score, center x, center y, width, height]. The [model guide](../README.md) describes the input coordinates and preprocessing. In Python, keep the input and output OrtValues alive until the synchronized call finishes. Filter.run returns a borrowed NumPy view. Copy it before the next call or closing the workspace. Use one caller per workspace. The reference implementation reserves buffers for CPU and GPU experiments even when running only one mode.
+Each JSON line contains a file name and rows of [location, class, score, center x, center y, width, height]. The [model guide](../README.md) describes the input coordinates and preprocessing. In Python, keep the input and output OrtValues alive until the synchronized call finishes. Filter.run returns a borrowed NumPy view. Copy it before the next call or closing the workspace. Use one caller per workspace. The workspace allocates each buffer on first use and retains it until close. A mapped-only run skips the full host copy buffer, CPU scan arrays and device-side candidate array.
 
-## Repeat the measurements
+For the mapped path alone, the workspace now requests 940,800 bytes of pinned host memory and a four-byte device counter. The old workspace requested 12,230,400 pinned bytes and 940,804 device bytes even for that mode. These are allocation sizes for the filter only. They exclude the detector, CUDA context, allocator overhead and other host allocations. The four-way runtime test used the original workspace. The two-way repeat used on-demand allocation.
+
+## Choose a detector configuration
+
+The default uses cuDNN DEFAULT, fixed input and output addresses and the mapped CUDA filter. The following command opts into the fastest combination I measured on a T4. Use the raw detector output with this path. The dynamic-size combined ONNX output is a separate option.
+
+```sh
+python detect.py --conv-search HEURISTIC --cuda-graph ../images/*.jpg
+```
+
+To try the convolution change alone, omit --cuda-graph. To keep DEFAULT and try graph replay, omit --conv-search HEURISTIC. Graph capture applies to the detector only and costs extra on the first run. Use one caller per session and a compatible CUDA provider. The program checks the provider settings and raises an error if the requested configuration is unavailable.
+
+HEURISTIC produced small FP32 differences. If scores near 0.15 affect your application, test your own images before switching. Neither option changes the checkpoint, vocabulary or filter rule.
+
+## Compare runtime settings
+
+With the JPEGs in ../images, run these commands from model/native. They need raw.onnx and libfilter.so. The four-session comparison uses more GPU memory than a single detector.
+
+```sh
+export PYTHONPATH=..
+python compare_runtime.py --images ../images > local-runtime4.csv
+python compare_runtime.py --images ../images --variants default,heuristic > local-final2.csv
+python summary.py local-runtime4.csv 2
+python summary.py local-final2.csv 2
+```
+
+Each variant sees the same GPU image. The order rotates by image and reverses in the second round. Each run warms up 12 times per variant. The clock covers the detector and mapped filter through ordered host candidates. Image upload, capture, preprocessing, output validation and NMS are outside the timer.
+
+In the [four-way CSV](runtime4.csv) and [two-way repeat](final2.csv), same_ids checks candidate count and ordered location/class pairs against DEFAULT for the same image and round. The exact column compares all seven fields. Maximum score and coordinate differences are reported only when the ordered IDs match. Check those columns separately from the timing summary. The comparison records differences so they remain visible.
+
+## Repeat the original filtering measurements
 
 Unpack COCO128 as in the [image example](../README.md), with 128 JPEGs in model/images. Start with an empty raw directory. Allow about 1.4 GiB for the reference outputs. Run in model/native in the GPU environment.
 

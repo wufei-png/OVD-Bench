@@ -1,10 +1,29 @@
 # Filtering YOLO-World candidates before CPU NMS on an NVIDIA T4
 
-I wanted to keep non-maximum suppression (NMS) on the CPU. My YOLOv8s-worldv2 detector returned 10.77 MiB per image, and most of that data never reached NMS. Would moving the score scan to the GPU still help on a T4 with a full PCIe Gen3 ×16 link?
+My YOLOv8s-worldv2 detector returned 10.77 MiB per image, but only a median of 910 bytes of candidates made it past the score threshold. I kept NMS on the CPU and moved the scan to the GPU. On a T4 with a PCIe Gen3 ×16 link, that saved about 5% over an optimized CPU scan with inference included.
 
-On 128 COCO128 images, I measured a median of 53.52 ms per image with a contiguous CPU scan, 50.59 ms with a native CUDA filter and 50.82 ms with a combined ONNX graph in a four-round repeat. Both GPU paths saved roughly 5% including inference. The faster of the two changed between runs.
+At that point the native filter took just 84 µs. Changing how cuDNN selected the detector's convolutions had a larger effect. In a separate paired test the median fell from 51.64 to 43.34 ms. The candidate IDs matched, but some scores and coordinates changed slightly.
 
 [Run the T4 tests](model/native/README.md) · [Convert the official checkpoint](model/README.md) · [CUDA kernel](model/native/filter.cu) · [Earlier GTX 1060 experiment](GTX1060.md)
+
+## Detector settings on the T4
+
+I kept the same FP32 model, native mapped filter and fixed GPU input and output addresses. I changed the cuDNN convolution search setting and tested CUDA Graph replay of the detector separately. Each variant ran on all 128 images twice after 12 warm-up runs. The timer includes inference and filtering. It excludes graph capture, upload and NMS.
+
+| cuDNN search | CUDA Graph | Median ms | P95 ms | Median reduction vs DEFAULT |
+|---|---|---:|---:|---:|
+| DEFAULT | Off | 51.635 | 53.433 | — |
+| DEFAULT | On | 51.340 | 53.260 | 0.57% |
+| HEURISTIC | Off | 43.343 | 45.083 | 16.06% |
+| HEURISTIC | On | 42.889 | 44.349 | 16.94% |
+
+HEURISTIC accounted for most of the improvement. Graph replay saved another 0.45 ms at the median with HEURISTIC in this run. I would try the convolution setting first. Both are opt-in. The CLI keeps DEFAULT and leaves graph replay off.
+
+In the [four-way test](model/native/runtime4.csv), DEFAULT with graph replay returned exactly the same ordered records as DEFAULT without replay in all 256 comparisons. Both HEURISTIC variants kept every location and class ID in order. The largest score change was 0.00003481 and the largest coordinate change was 0.003052 pixels in the padded input. Only 6 of 256 comparisons per HEURISTIC variant matched in every field. A score closer to the threshold could change which candidates survive on other images.
+
+I repeated the [two-way test](model/native/final2.csv) after changing the workspace to allocate buffers on demand. DEFAULT took 50.665 ms and HEURISTIC took 42.316 ms at the median, a 16.48% reduction. Execution order mattered. HEURISTIC won 133 of 256 pairs. Comparing runs in the same position, the medians were 41.88 vs 36.01 ms when run first and 51.78 vs 43.78 ms when run second. Each ran first once per image. GPU clocks varied. The timings below come from separate experiments, so the percentage gains should not be added together.
+
+[Run the detector settings comparison](model/native/README.md#compare-runtime-settings) · [Try the optional settings](model/native/README.md#choose-a-detector-configuration)
 
 ## What crosses PCIe
 
@@ -58,8 +77,8 @@ The ONNX prototype exposed a different problem. In an ONNX Runtime 1.17.1 profil
 
 ## Test conditions and limits
 
-I used an NVIDIA T4, a Xeon Gold 6252 and ONNX Runtime 1.17.1 with the CUDA provider. The T4 shared memory with an idle process. GPU clocks varied during the tests. I rotated the order of variants for each image and reversed it on the following round. The [filter sweep](model/native/filter.csv) ran six rounds after 24 warm-up passes per variant. The [nine-way detector comparison](model/native/detector.csv) ran two rounds after six warm-ups. I kept every timed sample.
+I used an NVIDIA T4, a Xeon Gold 6252 and ONNX Runtime 1.17.1 with the CUDA provider. An idle worker also occupied GPU memory. GPU clocks varied during the tests. I rotated the order of variants for each image and reversed it on the following round. The [filter sweep](model/native/filter.csv) ran six rounds after 24 warm-up passes per variant. The [nine-way detector comparison](model/native/detector.csv) ran two rounds after six warm-ups. I kept every timed sample.
 
-All recorded outputs matched a NumPy scan of the saved T4 detector outputs, including indices, class IDs, scores, coordinates and order. The checks cover candidate selection before NMS. They do not measure model accuracy. Timers exclude preprocessing, upload, binding setup, verification, NMS and video I/O. These results cannot predict video FPS.
+With DEFAULT, all outputs in the original filter and detector comparisons matched a NumPy scan of the saved T4 detector outputs, including indices, class IDs, scores, coordinates and order. The checks cover candidate selection before NMS. They do not measure model accuracy. Timers exclude preprocessing, upload, binding setup, verification, NMS and video I/O. These results cannot predict video FPS.
 
 My [earlier GTX 1060 replay](GTX1060.md) used a separate text encoder, a PCIe Gen3 ×1 link and a standalone C++ benchmark. Its median payload of 340 bytes included a count and 12 records. I would not use the timing difference between those runs to rank the GPUs.

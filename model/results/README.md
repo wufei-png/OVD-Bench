@@ -1,5 +1,7 @@
 # ONNX Runtime on a GTX 1060
 
+These are the original v1.0.0 and v1.1.0 measurements. See the [T4 comparison](../../README.md) for the native CUDA path and the combined ONNX graph.
+
 The standalone filter took about half as long in v1.1.0. With YOLOv8s-worldv2 inference included, the median saving was about half a millisecond per image. The detector still accounts for most of the time.
 
 | Timed region | Pairs | v1.0.0 median | v1.1.0 median | Median change | P95, old → new |
