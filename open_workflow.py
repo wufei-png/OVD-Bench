@@ -40,7 +40,9 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
         )
         (extras / ".ready").touch()
     stage("native", ["filter-80.so"], lambda: compile_cuda(80))
-    tags = [args.model] if action == "open-demo" else ["world", "yoloe"]
+    tags = (
+        [args.model] if action in ("open-demo", "open-freeze") else ["world", "yoloe"]
+    )
     for tag in tags:
         prepare(tag)
         stage(tag, [tag + ".onnx"], lambda: py("vocab_export.py", tag))
@@ -58,6 +60,12 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
                     [f"{tag}.opt{opt}.plan"],
                     lambda: py("vocab_trt.py", str(opt), tag + ".onnx"),
                 )
+    if action == "open-freeze":
+        if not args.words or len(args.words) != 1:
+            raise ValueError("Pass exactly one --words list")
+        return py(
+            "freeze.py", args.model, args.words[0], base / "80/images/000000000009.jpg"
+        )
     if action == "open-demo":
         options = [
             item

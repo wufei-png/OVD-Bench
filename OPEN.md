@@ -22,6 +22,9 @@ make open-check
 make open-ort
 make open-bench
 make open-deploy
+make open-pair
+make open-padding
+make open-freeze ARGS='--model world --words "bowl,a red backpack,broccoli"'
 make open-profiles
 make open-sensitivity
 make open-eval BACKEND=trt16
@@ -30,8 +33,18 @@ make open-eval BACKEND=trt16
 - open-check compares dynamic outputs with exact static shapes, permuted text and folded heads on one image. It checks YOLOE detection channels against the original segmentation model on COCO128.
 - open-ort runs FP32 and mixed FP16. open-bench adds a local TensorRT engine with min/opt/max K of 1/5/80.
 - open-deploy compares the dynamic model to exact-K, zero-padded 80-slot and fixed-vocabulary exports. The frozen and folded cases use K of 5 and 80.
+- open-pair alternates the two detectors on each shared input. open-padding holds the vocabulary fixed while comparing zero and repeated rows with exact-length input.
+- open-freeze exports frozen.onnx, folded.onnx and labels.json under .work/open/fixed. The two graphs take images alone. Changing the vocabulary requires a new export.
 - open-profiles compares two TensorRT optimization targets (5 and 80) over the same 1–80 range. Build each engine on its target device.
 - open-sensitivity keeps person in every set and separates raw scores from the single-label decision.
 - open-eval downloads COCO val2017 and LVIS annotations. It evaluates the full COCO validation split and a restricted LVIS vocabulary on overlapping images. Files from another backend use the same evaluation filenames, so save them before switching.
 
 The Docker workflow installs optional packages under .work/open/extra. For a native environment, install ftfy 6.3.1, wcwidth 0.2.13, regex 2024.11.6, tqdm 4.67.1 and lvis 0.5.3 in addition to the base dependencies. TensorRT runs also need its Python bindings. Verify the upstream terms for [Ultralytics](https://www.ultralytics.com/license), [CLIP](https://github.com/openai/CLIP), [MobileCLIP](https://github.com/apple/ml-mobileclip), [COCO](https://cocodataset.org/) and [LVIS](https://www.lvisdataset.org/). No models, text vectors, datasets or engines are distributed here.
+
+## Files and timing boundaries
+
+Run commands from the root of the checkout. For example, add GPU=1 to select the second GPU. For Linux hosts with Docker DNS failures, the [installation notes](REPRODUCE.md) describe the host network option. The public downloads are SHA-256 checked. Downloads and converted artifacts are cached locally. Pass --force inside ARGS to rebuild model artifacts. The data directories and TensorRT plans are machine-local. Do not publish them with benchmark results.
+
+The ONNX input is an ordered sequence of normalized text embeddings. For COCO runs, the labels come from [the shared list](model/vocabulary.py). A custom prompt set uses the provided order. To emulate a fixed 80-slot request, add --pad zero or --pad repeat inside ARGS. The latter repeats the first embedding in inactive slots. The filter reads only the requested prefix. Neither padding option changes the fixed COCO workflow from v1.5.
+
+The benchmark writes CSVs and NumPy arrays under .work/open. From that directory run `python3 ../../tools/open_results.py` to rebuild the summaries and precision plot. Only summarize complete comparisons. The stream of text features, image upload, shape binding, warm-ups, CPU reference checks and NMS are outside the detector timer. The GPU filter, record transfer and CPU restoration of location order are inside. For the dataset evaluation, predictions are converted from the padded image back to the original coordinates before scoring.
