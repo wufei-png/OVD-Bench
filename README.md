@@ -4,6 +4,10 @@ I wanted to keep non-maximum suppression (NMS) on the CPU. Did I need to copy al
 
 I compared copying the full tensor with filtering on the GPU for all 128 images in COCO128. I used YOLOv8s-worldv2 at 1280 × 1280 with 72 active prompts. At a score threshold of 0.15, the median candidate count was 12. Returning those 12 records and a count took 340 bytes. Both paths gave me the same candidates in the same order on every image.
 
+## Try it
+
+[Run the CUDA benchmark](REPRODUCE.md) to test the two paths below. To use the filter in ONNX Runtime, [convert the official checkpoint locally](model/README.md) or [download the filter alone](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.0.0). The ONNX version uses standard operators. Its local conversion uses embedded prompts and produced a different median of 32.5 candidates. All timings here come from the standalone CUDA benchmark.
+
 ## What the CPU receives
 
 The FP32 output has shape [1,84,33600]. Each location has four box coordinates and 80 class scores. I used the first 72 COCO class names and ignored the last eight scores. Both paths keep at most one class per location. The highest score must be at least 0.15, and ties go to the first class.
