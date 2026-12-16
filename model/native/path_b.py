@@ -74,6 +74,31 @@ class Filter:
                 c.byref(ptr),
             )
         )
+        return self._view(ptr, count)
+
+    def select(self, value, active):
+        """Select from a contiguous [1, 4+capacity, 33600] CUDA tensor."""
+        shape = value.shape()
+        if (
+            not self.handle
+            or len(shape) != 3
+            or shape[0] != 1
+            or shape[2] != 33600
+            or not 1 <= active <= shape[1] - 4 <= 80
+            or value.device_name().lower() != "cuda"
+            or value.data_type() != "tensor(float)"
+        ):
+            raise ValueError("Invalid CUDA scores or vocabulary size")
+        self.lib.run_open.argtypes = self.lib.run_filter.argtypes
+        ptr, count = self._ptr, self._count
+        self.check(
+            self.lib.run_open(
+                self.handle, value.data_ptr(), active, c.byref(count), c.byref(ptr)
+            )
+        )
+        return self._view(ptr, count)
+
+    def _view(self, ptr, count):
         address = c.addressof(ptr.contents)
         if address not in self._views:
             self._views[address] = np.ctypeslib.as_array(ptr, shape=(SHAPE[2], 7))

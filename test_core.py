@@ -33,14 +33,58 @@ class Tests(unittest.TestCase):
         np.testing.assert_array_equal(nms(rows), rows[[0, 2]])
         self.assertEqual(nms(rows[:0]).shape, (0, 7))
 
+
 class Rendering(unittest.TestCase):
     def test_letterbox(self):
         from PIL import Image
         import matplotlib.pyplot as plt
         from model.native.render import annotate
 
-        fig,ax=plt.subplots()
-        boxes=np.array([[3,0,.9,640,640,1280,640]],np.float32)
-        results=annotate(fig,ax,Image.new("RGB",(640,320)),boxes,"test")
-        self.assertEqual(results[0]["xyxy"],[0,0,640,320])
+        fig, ax = plt.subplots()
+        boxes = np.array([[3, 0, 0.9, 640, 640, 1280, 640]], np.float32)
+        results = annotate(fig, ax, Image.new("RGB", (640, 320)), boxes, "test")
+        self.assertEqual(results[0]["xyxy"], [0, 0, 640, 320])
         plt.close(fig)
+
+
+class VocabularyTests(unittest.TestCase):
+    def test_order_and_single_miss(self):
+        import tempfile
+        from pathlib import Path
+        from prompts import Vocabulary
+
+        class Fake(Vocabulary):
+            def encode(self, names):
+                return np.array([[len(s)] * 512 for s in names], dtype=np.float32)
+
+        with tempfile.TemporaryDirectory() as root:
+            from unittest.mock import patch
+            import os
+
+            with patch.dict(os.environ):
+                cwd = Path.cwd()
+                self.addCleanup(os.chdir, cwd)
+                os.chdir(root)
+                encoder = Fake("yoloe")
+                a = encoder.features(["a", "longer"])
+                np.testing.assert_array_equal(
+                    encoder.features(["longer", "a"]), a[:, ::-1]
+                )
+                self.assertEqual(encoder.encoded, 2)
+                encoder.features(["a", "new"])
+                self.assertEqual(encoder.encoded, 3)
+                warm = Fake("yoloe")
+                warm.features(["new", "a"])
+                self.assertEqual(warm.encoded, 0)
+                world = Fake("world")
+                world.features(["a"])
+                self.assertEqual(world.encoded, 1)
+                os.chdir(cwd)
+
+    def test_prompt_validation(self):
+        from prompts import validate
+
+        for values in ([], [" "], ["dog", " dog "], list(map(str, range(81)))):
+            with self.assertRaises(ValueError):
+                validate(values)
+        self.assertEqual(len(validate(list(map(str, range(80))))), 80)

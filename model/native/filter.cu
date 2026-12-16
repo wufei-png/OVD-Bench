@@ -18,7 +18,8 @@ struct Row {
 static_assert(sizeof(Row) == 28, "unexpected padding");
 
 template <bool two_pass, bool four_way = false>
-__global__ void scan(const float *__restrict__ raw, Row *rows, int *count) {
+__global__ void scan(const float *__restrict__ raw, Row *rows, int *count,
+                     int active = K) {
   const int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= N)
     return;
@@ -57,7 +58,7 @@ __global__ void scan(const float *__restrict__ raw, Row *rows, int *count) {
     if (high < 0.15f)
       return;
   } else {
-    for (int c = 1; c < K; c++) {
+    for (int c = 1; c < active; c++) {
       float score = raw[(4 + c) * N + i];
       if (score > high) {
         high = score;
@@ -165,8 +166,8 @@ extern "C" void destroy_filter(void *ptr) {
 
 // Returns a borrowed [count,7] CPU array valid until the next call or
 // destruction.
-extern "C" int run_filter(void *ptr, const float *raw, int mode, int *count,
-                          Row **out) {
+static int run(void *ptr, const float *raw, int mode, int *count, Row **out,
+               int active) {
   auto w = static_cast<Workspace *>(ptr);
   if (!w || !raw || !count || !out || mode < 0 || mode > 10)
     return int(cudaErrorInvalidValue);
@@ -224,7 +225,7 @@ extern "C" int run_filter(void *ptr, const float *raw, int mode, int *count,
   else if (mode >= 7)
     scan<true><<<(N + 255) / 256, 256>>>(raw, dest, size);
   else
-    scan<false><<<(N + 255) / 256, 256>>>(raw, dest, size);
+    scan<false><<<(N + 255) / 256, 256>>>(raw, dest, size, active);
   CHECK(cudaGetLastError());
   CHECK(cudaMemcpy(count, size, sizeof(int), cudaMemcpyDeviceToHost));
   if (*count < 0 || *count > N)
@@ -236,4 +237,15 @@ extern "C" int run_filter(void *ptr, const float *raw, int mode, int *count,
             [](const Row &a, const Row &b) { return a.index < b.index; });
   *out = rows;
   return 0;
+}
+
+extern "C" int run_filter(void *ptr, const float *raw, int mode, int *count,
+                          Row **out) {
+  return run(ptr, raw, mode, count, out, K);
+}
+extern "C" int run_open(void *ptr, const float *raw, int active, int *count,
+                        Row **out) {
+  if (active < 1 || active > 80)
+    return int(cudaErrorInvalidValue);
+  return run(ptr, raw, 6, count, out, active);
 }

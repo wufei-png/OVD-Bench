@@ -1,0 +1,124 @@
+"""Runtime vocabulary experiments, with separate artifacts from the COCO80 release."""
+
+import os
+import sys
+
+
+def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
+    from open_setup import prepare, evaluation_data
+    from prompts import validate, COUNTS
+
+    action = args.action
+    if action == "open-demo":
+        for phrases in args.words or ["person,bowl,broccoli"]:
+            validate(phrases.split(","))
+    root = base / "open"
+    root.mkdir(exist_ok=True)
+    os.chdir(root)
+    extras = root / "extra"
+    os.environ["PYTHONPATH"] = os.pathsep.join(
+        [str(root), str(extras), os.environ["PYTHONPATH"]]
+    )
+    sys.path[:0] = [str(root), str(extras)]
+    uv = base / "tools/bin/uv"
+    if uv.exists() and not (extras / ".ready").exists():
+        call(
+            uv,
+            "pip",
+            "install",
+            "--index-url",
+            "https://pypi.org/simple",
+            "--target",
+            extras,
+            "--no-deps",
+            "ftfy==6.3.1",
+            "wcwidth==0.2.13",
+            "regex==2024.11.6",
+            "tqdm==4.67.1",
+            "lvis==0.5.3",
+        )
+        (extras / ".ready").touch()
+    stage("native", ["filter-80.so"], lambda: compile_cuda(80))
+    tags = [args.model] if action == "open-demo" else ["world", "yoloe"]
+    for tag in tags:
+        prepare(tag)
+        stage(tag, [tag + ".onnx"], lambda: py("vocab_export.py", tag))
+        if action == "open-bench" or (
+            action == "open-demo" and args.backend == "ort16"
+        ):
+            stage(tag + "-half", [tag + "-half.onnx"], lambda: py("fp16.py", tag))
+        trt = action in ("open-bench", "open-profiles") or (
+            action in ("open-demo", "open-eval") and args.backend == "trt16"
+        )
+        if trt:
+            for opt in [5, 80] if action == "open-profiles" else [5]:
+                stage(
+                    f"{tag}-trt-{opt}",
+                    [f"{tag}.opt{opt}.plan"],
+                    lambda: py("vocab_trt.py", str(opt), tag + ".onnx"),
+                )
+    if action == "open-demo":
+        options = [
+            item
+            for group in args.words or ["person,bowl,broccoli"]
+            for item in ("--words", group)
+        ]
+        return py(
+            "vocab_demo.py",
+            "--model",
+            args.model,
+            "--backend",
+            args.backend,
+            *options,
+            *(paths or [base / "80/images/000000000009.jpg"]),
+        )
+    py("prompts.py")
+    if action == "open-sensitivity":
+        return py("sensitivity.py")
+    if action in ("open-check", "open-deploy"):
+        files = [
+            f"{m}-{mode}-{k}.onnx"
+            for m in tags
+            for k in COUNTS
+            for mode in (["exact", "frozen", "fold"] if k in (5, 80) else ["exact"])
+        ]
+        stage("deployment", files, lambda: py("deployment.py"))
+        if action == "open-check":
+            return py("check_open.py", "../80/images")
+    if action == "open-eval":
+        evaluation_data()
+        py("vocab_eval.py", "prepare")
+        suffix = {"ort32": ".onnx", "ort16": "-half.onnx", "trt16": ".opt5.plan"}[
+            args.backend
+        ]
+        for tag in tags:
+            if args.backend == "ort16":
+                stage(tag + "-half", [tag + "-half.onnx"], lambda: py("fp16.py", tag))
+            for dataset in ("coco", "lvis"):
+                py("vocab_eval.py", "infer", dataset, tag, suffix)
+                py("vocab_eval.py", "score", dataset, tag)
+        return
+    section = {
+        "open-bench": "precision",
+        "open-deploy": "deployment",
+        "open-profiles": "profiles",
+        "open-ort": "ort",
+    }[action]
+    for tag in tags:
+        if action == "open-ort":
+            stage(tag + "-half", [tag + "-half.onnx"], lambda: py("fp16.py", tag))
+        py("vocab_bench.py", tag, section)
+        if section in ("precision", "ort"):
+            for k in COUNTS:
+                os.environ["PROMPTS"] = str(k)
+                py(
+                    "quality.py",
+                    "--images",
+                    "../80/images",
+                    "--labels",
+                    "../80/labels",
+                    "--data",
+                    f"{tag}-{section}-{k}.npz",
+                    csv=f"{tag}-{section}-{k}.csv",
+                )
+            os.environ["PROMPTS"] = "80"

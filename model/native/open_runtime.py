@@ -1,0 +1,120 @@
+"""One reusable detector per model. Prompt staging is outside timed inference."""
+
+import ctypes as c
+from pathlib import Path
+import numpy as np
+import onnxruntime as ort
+
+from backends import upload
+
+
+class Runtime:
+    def __init__(self, path, image):
+        self.image = image
+        self.path = Path(path)
+        self.trt = self.path.suffix == ".plan"
+        if self.trt:
+            import tensorrt as trt
+
+            self.logger = trt.Logger(trt.Logger.WARNING)
+            self.runtime = trt.Runtime(self.logger)
+            self.engine = self.runtime.deserialize_cuda_engine(self.path.read_bytes())
+            if self.engine is None:
+                raise RuntimeError("Failed to deserialize engine")
+            self.context = self.engine.create_execution_context()
+            self.has_text = self.engine.num_io_tensors == 2
+            self.cuda = c.CDLL("libcudart.so.12")
+            self.stream = c.c_void_p()
+            if self.cuda.cudaStreamCreate(c.byref(self.stream)):
+                raise RuntimeError("Cannot create stream")
+        else:
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = 4
+            self.session = ort.InferenceSession(
+                str(path),
+                opts,
+                providers=[
+                    ("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC"})
+                ],
+            )
+            if self.session.get_providers()[0] != "CUDAExecutionProvider":
+                raise RuntimeError("CUDA required")
+            self.has_text = len(self.session.get_inputs()) == 2
+        self.count = 0
+        self.last = None
+
+    def bind(self, text, capacity=None):
+        count = text.shape[1]
+        capacity = count if capacity is None else capacity
+        if (
+            text.shape != (1, count, 512)
+            or not 1 <= count <= capacity <= 80
+            or text.dtype != np.float32
+        ):
+            raise ValueError("Expected FP32 [1,K,512] within 1..80")
+        if capacity == self.count and np.array_equal(self.last, text):
+            return
+        self.active = count
+        shape = (1, 4 + capacity, 33600)
+        if self.count != capacity:
+            self.output = ort.OrtValue.ortvalue_from_shape_and_type(
+                shape, np.float32, "cuda", 0
+            )
+            if self.has_text:
+                self.features = ort.OrtValue.ortvalue_from_shape_and_type(
+                    (1, capacity, 512), np.float32, "cuda", 0
+                )
+        if self.has_text:
+            host = np.zeros((1, capacity, 512), np.float32)
+            host[:, :count] = text
+            upload(self.features, host)
+        if self.trt:
+            if self.has_text:
+                if not self.context.set_input_shape("text", (1, capacity, 512)):
+                    raise ValueError("Unsupported text shape")
+                self.context.set_tensor_address("text", self.features.data_ptr())
+            if tuple(self.context.get_tensor_shape("output0")) != shape:
+                raise ValueError("Unexpected engine output")
+            self.context.set_tensor_address("images", self.image.data_ptr())
+            self.context.set_tensor_address("output0", self.output.data_ptr())
+        else:
+            self.io = self.session.io_binding()
+            self.io.bind_ortvalue_input("images", self.image)
+            if self.has_text:
+                self.io.bind_ortvalue_input("text", self.features)
+            self.io.bind_ortvalue_output("output0", self.output)
+        self.count = capacity
+        self.last = text.copy()
+
+    def run(self, workspace):
+        if self.trt:
+            if not self.context.execute_async_v3(
+                self.stream.value
+            ) or self.cuda.cudaStreamSynchronize(self.stream):
+                raise RuntimeError("TensorRT execution failed")
+        else:
+            self.session.run_with_iobinding(self.io)
+            self.io.synchronize_outputs()
+        return workspace.select(self.output, self.active)
+
+    def close(self):
+        if self.trt and self.stream:
+            self.cuda.cudaStreamDestroy(self.stream)
+            self.stream = None
+
+
+def candidates(raw, count):
+    if (
+        raw.shape[0] != 1
+        or raw.shape[2] != 33600
+        or raw.shape[1] < count + 4
+        or not np.isfinite(raw).all()
+    ):
+        raise ValueError("Unexpected raw detector output")
+    score = raw[0, 4 : 4 + count]
+    cls = score.argmax(axis=0)
+    best = score.max(axis=0)
+    idx = np.flatnonzero(best >= np.float32(0.15))
+    return np.column_stack((idx, cls[idx], best[idx], raw[0, :4][:, idx].T)).astype(
+        np.float32
+    )

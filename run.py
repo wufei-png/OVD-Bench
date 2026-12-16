@@ -174,7 +174,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "action",
-        choices="doctor fetch export compile demo verify build benchmark evaluate pipeline study report regression reproduce".split(),
+        choices="doctor fetch export compile demo verify build benchmark evaluate pipeline study report regression reproduce open-demo open-check open-bench open-ort open-deploy open-profiles open-sensitivity open-eval".split(),
     )
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--images", type=Path, nargs="+")
@@ -183,9 +183,17 @@ def main():
         default=os.getenv("BACKEND", "ort32"),
         choices=["ort32", "ort16", "trt16"],
     )
+    parser.add_argument("--model", choices=["world", "yoloe"], default="world")
+    parser.add_argument(
+        "--words",
+        action="append",
+        help="comma-separated phrases, repeat to switch sets",
+    )
     args = parser.parse_args()
     a = args.action
     force = args.force
+    if a.startswith("open-") and IDS != tuple(range(80)):
+        parser.error("Use --words with the open workflow, not PROMPTS")
     if a == "study" and IDS != tuple(range(80)):
         parser.error("Use PROMPTS=80 for the fixed-vocabulary study")
     if a == "regression" and IDS != tuple(range(72)):
@@ -248,6 +256,10 @@ def main():
     key = hashlib.sha256(
         repr([versions, IDS, ASSETS, [digest(p) for p in code]]).encode()
     ).hexdigest()
+    if a.startswith("open-"):
+        from open_workflow import open_workflow
+
+        return open_workflow(args, inputs, CACHE, NATIVE, call, py, stage, compile_cuda)
     if a == "report":
         return py("render.py", "report")
     if a == "evaluate":
