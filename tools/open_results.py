@@ -145,6 +145,82 @@ def plot(rows):
     fig.savefig("dynamic.png", dpi=145)
 
 
+def summarize_pairs():
+    rows = table("paired.csv")
+    assert len(rows) == 1920
+    with open("paired-summary.csv", "w") as out:
+        writer = csv.writer(out, lineterminator="\n")
+        writer.writerow(
+            [
+                "backend",
+                "k",
+                "world_p50_ms",
+                "yoloe_p50_ms",
+                "world_p95_ms",
+                "yoloe_p95_ms",
+                "yoloe_wins",
+                "pairs",
+            ]
+        )
+        for backend in ["ort32", "ort16", "trt16"]:
+            for k in (1, 5, 20, 40, 80):
+                data = defaultdict(dict)
+                for row in rows:
+                    if row["variant"] != backend or int(row["k"]) != k:
+                        continue
+                    data[row["model"]][(row["sample"], row["round"])] = (
+                        float(row["us"]) / 1000
+                    )
+                a, b = data["world"], data["yoloe"]
+                assert len(a) == len(b) == 64 and a.keys() == b.keys()
+                writer.writerow(
+                    [
+                        backend,
+                        k,
+                        round(median(a.values()), 3),
+                        round(median(b.values()), 3),
+                        round(sorted(a.values())[60], 3),
+                        round(sorted(b.values())[60], 3),
+                        sum(b[x] < a[x] for x in a),
+                        64,
+                    ]
+                )
+
+
+def padding():
+    with open("padding-summary.csv", "w") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(
+            [
+                "model",
+                "k",
+                "padding",
+                "images",
+                "same_before",
+                "same_after",
+                "max_delta",
+            ]
+        )
+        for model in ("world", "yoloe"):
+            rows = table(model + "-padding.csv")
+            assert len(rows) == 1280
+            for k in (1, 5, 20, 40, 80):
+                for method in ("zero", "repeat"):
+                    group = [r for r in rows if int(r["k"]) == k and r["pad"] == method]
+                    assert len(set(x["image"] for x in group)) == 128
+                    w.writerow(
+                        [
+                            model,
+                            k,
+                            method,
+                            len(group),
+                            sum(int(r["candidate_ids_match"]) for r in group),
+                            sum(int(r["post_nms_ids_match"]) for r in group),
+                            max(float(r["max_shared_score_change"]) for r in group),
+                        ]
+                    )
+
+
 if __name__ == "__main__":
     for section in ("ort", "precision", "deployment", "profiles"):
         if all(Path(f"{t}-{section}.csv").exists() for t in TAGS):
@@ -153,3 +229,7 @@ if __name__ == "__main__":
                 plot(result)
             if section in ("deployment", "profiles"):
                 prediction_changes(section)
+    if Path("paired.csv").exists():
+        summarize_pairs()
+    if all(Path(f"{tag}-padding.csv").exists() for tag in TAGS):
+        padding()

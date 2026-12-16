@@ -189,6 +189,11 @@ def main():
         action="append",
         help="comma-separated phrases, repeat to switch sets",
     )
+    parser.add_argument(
+        "--pad",
+        choices=["zero", "repeat"],
+        help="open-demo only, fill to 80 input rows",
+    )
     args = parser.parse_args()
     a = args.action
     force = args.force

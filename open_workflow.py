@@ -63,6 +63,8 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
     if action == "open-freeze":
         if not args.words or len(args.words) != 1:
             raise ValueError("Pass exactly one --words list")
+        if args.pad:
+            options.extend(["--pad", args.pad])
         return py(
             "freeze.py", args.model, args.words[0], base / "80/images/000000000009.jpg"
         )
@@ -72,6 +74,8 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
             for group in args.words or ["person,bowl,broccoli"]
             for item in ("--words", group)
         ]
+        if args.pad:
+            options.extend(["--pad", args.pad])
         return py(
             "vocab_demo.py",
             "--model",
@@ -83,7 +87,8 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
         )
     py("prompts.py")
     if action == "open-pair":
-        return py("head_to_head.py")
+        py("head_to_head.py")
+        return call(sys.executable, base.parent / "tools/open_results.py")
     if action == "open-sensitivity":
         py("sensitivity.py")
         os.environ["PROMPTS"] = "1"
@@ -97,7 +102,8 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
         ]
         stage("deployment", files, lambda: py("deployment.py"))
         if action == "open-padding":
-            return py("padding.py")
+            py("padding.py")
+            return call(sys.executable, base.parent / "tools/open_results.py")
         if action == "open-check":
             return py("check_open.py", "../80/images")
     if action == "open-eval":
