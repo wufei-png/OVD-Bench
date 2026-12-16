@@ -1,5 +1,3 @@
-.uv-cache/*
-!.uv-cache/.keep
 __pycache__/
 *.so
 *.pt
