@@ -1,6 +1,6 @@
 # ONNX Runtime on a GTX 1060
 
-These are the original v1.0.0 and v1.1.0 measurements. See the [T4 comparison](../../README.md) for the native CUDA path and the combined ONNX graph.
+These are the original v1.0.0 and v1.1.0 measurements. See the [T4 comparison](../../HISTORY.md) for the native CUDA path and the combined ONNX graph.
 
 The standalone filter took about half as long in v1.1.0. With YOLOv8s-worldv2 inference included, the median saving was about half a millisecond per image. The detector still accounts for most of the time.
 
@@ -28,7 +28,7 @@ MaxPool was slower on my i7-8700 with ONNX Runtime 1.30.0 and four intra-op thre
 
 ## Repeating the comparison
 
-Run these commands from the model directory. Install ONNX Runtime with CUDA support for the GPU runs. The input files for the filter test are described in [the replay instructions](../../REPRODUCE.md). To compare detectors, use the [conversion steps](../README.md) with --raw on each tag and save the compact files as old-detector.onnx and new-detector.onnx. The detector test uses COCO128 JPEGs directly.
+Run these commands from the model directory. Install ONNX Runtime with CUDA support for the GPU runs. The input files for the filter test are described in [the replay instructions](../../HISTORICAL_REPLAY.md). To compare detectors, use the [conversion steps](../README.md) with --raw on each tag and save the compact files as old-detector.onnx and new-detector.onnx. The detector test uses COCO128 JPEGs directly.
 
 ```sh
 base=https://github.com/wufei-png/yolo-world-candidate-filter/releases/download

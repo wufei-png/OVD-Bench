@@ -5,7 +5,7 @@
 Use Linux x86-64, GNU Make, Git, Docker and NVIDIA Container Toolkit. The image is pinned to NVIDIA's public TensorRT 24.02 release. Accept NVIDIA's applicable container terms before pulling it. The tested card was a T4 with driver 570.133.07. Expose a single GPU and keep it idle during timing. Allow several GB for downloads and intermediates, plus Docker's image storage. A first run includes engine building and can take tens of minutes.
 
 ```sh
-git clone --branch v1.10.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone --branch v1.12.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter
 make doctor
 make demo

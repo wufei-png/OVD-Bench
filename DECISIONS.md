@@ -1,0 +1,92 @@
+# Choosing a deployment path
+
+Start with one FP32 reference, the exact ordered words you intend to use and representative images. Save the labels, scores and boxes. Specify whether the service budget ends at ordered candidates, CPU NMS or final output. The numbers below use 1280², batch one, a 0.15 score cutoff and one class per location. Timings are medians unless stated otherwise.
+
+```mermaid
+flowchart TD
+    A{"Can the words change?"} -->|No| B["Compare frozen and folded heads"]
+    A -->|Yes| C{"Can the row count change?"}
+    C -->|Yes| D["Bind K active embeddings"]
+    C -->|No| E["Repeat an active row if necessary and ignore duplicates"]
+    B --> F{"Where are predictions?"}
+    D --> F
+    E --> F
+    F -->|CPU| G["Contiguous scan"]
+    F -->|GPU| H{"Few contiguous rows and existing CPU code?"}
+    H -->|Yes| I["Pair pinned prefix with mapped GPU"]
+    H -->|No| J["Try mapped filtering or combined ONNX"]
+    I --> K["Check final boxes and tail latency"]
+    J --> K
+    G --> K
+```
+
+## 1. Pick a detector and vocabulary contract
+
+| Requirement | First experiment | What would change the decision? |
+|---|---|---|
+| COCO-like classes | Start with YOLOv8s-worldv2. Thresholded COCO val AP was 26.64 vs 21.42. | YOLOE-v8s won 958/960 paired timings and led on the 80-word LVIS subset, 15.67 vs 14.42 AP. Test your own labels. |
+| Words and count change | Feed normalized text features at runtime. Cache by encoder and phrase, preserve order and bind the actual K. | Include cold encoding and rebinding if users change lists often. The paired timings exclude both. |
+| Fixed count, different words | Keep text as input. Compare exact static K and dynamic K. | FP32 medians differed by less than 1% in the 32-image comparison. Measure on your runtime before maintaining multiple exports. |
+| Stable ordered list | Compare frozen features with folding the classification computation into weights. | Folding saved 6–9% in four FP32 comparisons. Changing the list requires re-export. |
+| Fixed capacity with unused rows | For World repeat an active embedding, then discard duplicates **before** thresholding and ranking. | Zero padding changed final IDs on 26/128 person images. Recheck each checkpoint and precision. A zero attention score can beat a negative one. |
+
+[Paired timing and deployment data](RUNTIME.md) · [Dataset definitions](EVALUATION.md) · [Padding evidence](ATTENTION.md)
+
+```sh
+make open-demo ARGS='--model world --words "person" --words "person,bicycle"'
+make open-demo ARGS='--model yoloe --words "person,bicycle"'
+make open-demo ARGS='--model world --words "person" --pad repeat'
+make open-freeze ARGS='--model world --words "person,bicycle"'
+```
+
+The fixed COCO workflow embeds the selected checkpoint rows at export. `make demo PROMPTS=1` zero-fills unused rows. It is a different input from a dynamic one-word request or scanning the person channel of a detector with all 80 embeddings. Use `make open-demo` for arbitrary phrases.
+
+## 2. Decide what crosses PCIe
+
+| Starting point | Choice to test | Evidence and caveat |
+|---|---|---|
+| Downstream code needs every class score | Keep the full tensor, preferably where its next consumer runs. | Top-one filtering discards alternatives. Multi-label decoding would need a different reference. |
+| CPU already owns the output | Scan contiguous class rows or use the CPU ONNX variant. | The CUDA-oriented MaxPool path was slower in the [i7 comparison](model/results/README.md). |
+| GPU output with a small contiguous prefix | Copy four coordinate rows plus K rows to a reusable pinned buffer. | On a Gen3 ×16 T4, K=1 saved 1.010 ms over full readback. Mapped filtering led by another 0.137 ms through CPU NMS. Scattered rows may require multiple copies. |
+| GPU output with many classes, sparse survivors | Try mapped output and reusable device buffers side by side. | At K=80 mapped led the CPU prefix by 2.765 ms. In a separate 80-class filter test reuse beat mapped by 20.8 µs. |
+| Standard ONNX operations preferred | Export the combined graph, then inspect actual node placement. | A CPU fallback can transfer intermediate scores. Combining graphs avoids an intermediate NumPy output. |
+
+Measure the negotiated link under load. For a contiguous prefix the transfer is `(4 + K) × 33,600 × 4` bytes. For mapped records the logical payload is `4 + 28 × survivors`. Neither counts protocol overhead. A Gen3 ×1 GTX 1060 spent 13.724 ms on the full copy alone. It used different hardware and text features from the T4, so these runs cannot isolate link width.
+
+Measure the survivor distribution **before** NMS at the production threshold. At K=1 the prefix first beat mapped between 1,024 and 2,048 synthetic survivors in filter-only medians. The real maximum was 115. Sorting and writes grow with density. Use [the paired sweep](ROWS.md) on your own host before setting a routing policy.
+
+```sh
+make export
+make verify
+make rows
+```
+
+## 3. Decide where latency matters
+
+The [fixed COCO80 run](FIXED.md) measures synchronized device input through ordered CPU candidates. The last column comes from a separate cached JPEG pipeline through CPU NMS.
+
+| Backend | P50 / P95 ms | Detections matching FP32 at IoU ≥ 0.50 | Four workers, images/s |
+|---|---:|---:|---:|
+| ORT FP32 | 37.77 / 40.88 | 835/835 | 20.94 |
+| ORT mixed FP16 | 20.79 / 23.70 | 826/831 | 37.84 |
+| TensorRT with FP16 enabled | 10.35 / 12.37 | 821/828 | 64.63 |
+
+For one frame, compare P95 including your upload, queue and NMS. With fixed addresses and shapes, try HEURISTIC first, then graph replay. In the 72-class four-way run replay saved another 0.454 ms with HEURISTIC. Capture costs extra on first use. The dynamic ORT benchmark leaves replay off. See the [native commands](model/native/README.md#choose-a-detector-configuration).
+
+For batches of JPEGs, overlap preprocessing and CPU NMS with one GPU inference at a time. Try two workers before four. Mixed ONNX reached 38.06 and 37.84 images/s respectively. Cached JPEG throughput excludes serialization and says little about live video or queueing delay.
+
+```sh
+make demo BACKEND=ort16
+make demo BACKEND=trt16
+make benchmark
+make pipeline
+make open-pair
+make open-profiles
+```
+
+## 4. Check what changed before shipping
+
+1. Fix preprocessing, class mapping and order. Test ties, empty and full outputs, the score boundary, and original image coordinates. Compare candidate IDs and scores before NMS.
+2. Apply the same class-aware NMS at IoU 0.45. Match boxes one-to-one by class at IoU ≥ 0.50. Inspect unmatched boxes, neighboring winners and near-threshold decisions. [Images 42 and 165](SPATIAL.md) show why counts and IDs answer different questions.
+3. Evaluate labeled data with the intended vocabulary and cutoff. Check important classes separately. COCO128 has only 126 matching label files. Agreement with FP32 is not ground truth.
+4. Recheck after changing the engine, profile or prompt list. At K=80, changing TensorRT plans preserved ordered candidate IDs on only 19/32 World images and 26/32 YOLOE images. Keep the validated plan and environment locally for rollback. [Profile comparison](RUNTIME.md#should-i-keep-a-separate-tensorrt-plan-for-large-vocabularies)

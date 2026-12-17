@@ -1,45 +1,76 @@
-# YOLO-World and YOLOE with a runtime vocabulary
+# Deploying YOLO-World and YOLOE on an NVIDIA T4
 
-I compared YOLOv8s-worldv2 and YOLOE-v8s on the same T4. YOLOE was faster in 958 of 960 paired runs. YOLO-World scored higher on COCO val2017. On a frequency-stratified LVIS subset the order reversed.
+How much detector output should cross PCIe? What changes when you add a prompt? This project compares two small open-vocabulary detectors and follows the predictions from text embeddings to CPU non-maximum suppression (NMS). It includes runnable demos, paired measurements and the experiments that changed the deployment advice.
 
-Both detectors now accept text at runtime. Change the words or the number of classes without rebuilding the engine. For the original fixed COCO pipeline, use [the v1.5 report](FIXED.md) and [reproduction guide](REPRODUCE.md).
+[Research history](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduce the benchmarks](REPRODUCE.md)
 
-**Fixed COCO model, one active class.** Copying just the four box rows and one score row saved 1.010 ms over full CPU readback. Mapped GPU filtering led that smaller copy by only 0.137 ms through CPU NMS. At 80 classes its lead was 2.765 ms. [See the paired T4 results](ROWS.md) or run `make rows`.
+## Try two vocabularies
 
-## Run a detector
-
-Use Linux x86-64, Docker with NVIDIA Container Toolkit, Git, Make and a CUDA GPU. The first run downloads the public detector, its text encoder, the tokenizer and COCO128. Allow several GB for the image, packages and weights. Use a single visible GPU.
+Use Linux x86-64, Git, GNU Make, Docker with NVIDIA Container Toolkit and an idle CUDA GPU. The first run downloads public assets and builds local artifacts. Allow several GB. Use `GPU=1` to select another device.
 
 ```sh
-git clone --branch v1.11.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone --branch v1.12.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter
 make open-demo ARGS='--model world --words "bowl,broccoli" --words "a plate of food"'
 make open-demo ARGS='--model yoloe --words "bowl,broccoli" --words "a plate of food"'
 ```
 
-Each command runs both vocabularies on one detector session. Find the annotated JPEGs and JSON in `.work/open/demo`. Add `BACKEND=ort16` for mixed precision or `BACKEND=trt16` to build an engine locally. The default is FP32.
+Each command reuses one detector session across both lists. Find annotated images and JSON in `.work/open/demo`. See [runtime prompts](OPEN.md) for custom words, static exports and precision options. To try the original fixed COCO80 detector and run its complete benchmark, use
 
-[Setup and experiment commands](OPEN.md) · [T4 timings and deployment choices](RUNTIME.md) · [Prompt sensitivity and larger evaluations](EVALUATION.md)
+```sh
+make demo
+make reproduce
+```
 
-## Which path would I use?
+The fixed workflow writes to `.work/80/`. For native installation, custom images, stage commands and cache handling see [setup](REPRODUCE.md). The [verification record](VERIFICATION.md) distinguishes clean installs from public-cache runs. The open vocabulary, smaller-copy and attention experiments run separately.
 
-| Workload | Starting point |
-|---|---|
-| Changing vocabulary | Dynamic text input with K active rows. The output is [1,4+K,33600]. |
-| Stable vocabulary | Try `make open-freeze` with your word list. Folding reduced median latency by 6–9% in the tested 5- and 80-class FP32 cases. |
-| Tight latency budget | Compare TensorRT FP16 with FP32 on your data. Check scores near the threshold after building a new plan. |
-| Existing fixed COCO80 app | Keep `make demo` and `make reproduce`. The dynamic experiments use a separate directory. |
+## What changed the deployment advice?
 
-**Why padding matters.** With one active YOLO-World prompt, zero padding changed post-NMS IDs on 26 of 128 images. Repeating the active embedding or excluding padding from all four attention maxima preserved the IDs on every image. [See the CPU ablation, box comparisons and reproduction steps](ATTENTION.md).
+| Question | Result on the tested inputs | Check the evidence |
+|---|---|---|
+| Is the GPU filter worth it for one class? | At K=1, copying five rows saved 1.010 ms over full CPU readback. Mapped GPU filtering led the smaller copy by 0.137 ms through NMS. At K=80 that lead grew to 2.765 ms. | [Pinned readback and density](ROWS.md) |
+| What matters for latency? | Fixed COCO80 medians through ordered candidates were 37.77 ms FP32, 20.79 ms mixed ONNX and 10.35 ms TensorRT. Some detections changed. | [FP32, FP16, TensorRT and JPEG throughput](FIXED.md) |
+| Which model would I choose? | YOLOE-v8s was faster in 958 of 960 paired timings. YOLOv8s-worldv2 scored higher on COCO val2017. YOLOE led on a selected LVIS overlap. | [Timings](RUNTIME.md) · [Evaluation](EVALUATION.md) |
+| Can I ignore unused channels? | With one person prompt, zero padding changed post-NMS IDs on 26 of 128 images. Six changed box counts. Repeating the active embedding preserved every ID in this FP32 test. | [Interventions](ATTENTION.md) · [Spatial evidence](SPATIAL.md) |
 
-## What I measured
+The first two rows use separate T4 comparisons with different timing boundaries. The last row includes a CPU study of the attention mechanism. All use batch one, 1280² images, a 0.15 score threshold and at most one class per location. NMS uses IoU 0.45 where included.
 
-The earlier [fixed-slot sweep](FIXED.md#how-many-prompts-justify-gpu-filtering) varied only the decoder. The new sweep changes the detector's actual text and score dimensions. The measurements use 1, 5, 20, 40 and 80 classes. All runs use 1280 × 1280 input, batch one and a single GPU. They stop before NMS unless explicitly labeled otherwise.
+## Where the work happens
 
-![COCO128 latency for three backends](results/open/dynamic.png)
+```mermaid
+flowchart LR
+    T["Ordered words"] --> E["CPU text encoder and cache"]
+    E --> V["Runtime embeddings"]
+    V --> W["World attention and head"]
+    V --> Y["YOLOE detection head"]
+    I["JPEG and letterbox"] --> G["GPU image"]
+    G --> W
+    G --> Y
+    G --> F["Fixed COCO detector"]
+    W --> R["Device predictions"]
+    Y --> R
+    F --> R
+    R --> M["CUDA selection and ordered records"]
+    F --> O["Combined ONNX selection"]
+    R --> C["Full or prefix copy and CPU scan"]
+    M --> N["CPU NMS"]
+    C --> N
+    O --> N
+    N --> J["Rescale boxes and write JSON"]
+```
 
-The chart shows the full 128-image sweep, with each model measured in a separate block. The [paired comparison](results/open/paired-summary.csv) alternates the models on the same inputs. Use the paired run to compare model speeds. The [evaluation report](EVALUATION.md) explains the accuracy tradeoff and why adding other words affected person detections.
+These are alternative paths. The open demo uses mapped CUDA selection. The fixed-model experiments also compare CPU scans and graph selection. The combined ONNX graph ends at ordered records. A caller can apply NMS. The [model contract](model/README.md) describes row order, ties and coordinates.
 
-The [pinned CPU readback comparison](ROWS.md) uses a fixed detector with all 80 classes. It includes no video benchmark. The [historical release](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.5.0) remains available unchanged.
+## Inspect a prediction
 
-Code is distributed under [AGPL-3.0](LICENSE). See [usage limits](NOTICE.md) and the [source links](OPEN.md) for upstream terms. The repository does not redistribute model weights, text features, datasets or TensorRT plans.
+On image 165, a score near the left edge crossed 0.15 when I added 79 zero text rows. [Follow the scores and inspect all four attention blocks](SPATIAL.md).
+
+![Person detections on COCO128 image 165](results/spatial/boxes-165.png)
+
+[Photograph](https://www.flickr.com/photos/europedistrict/6886413159/) by U.S. Army Corps of Engineers Europe District, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Resized, padded and annotated.
+
+## History and scope
+
+The [GTX 1060 replay](GTX1060.md) and [72-class T4 experiments](HISTORY.md) used different text sources. Keep those baselines separate. The [release history](https://github.com/wufei-png/yolo-world-candidate-filter/releases) and discussions on [CPU transfer size](https://github.com/orgs/ultralytics/discussions/27773) and [padding](https://github.com/orgs/ultralytics/discussions/27781) explain how the comparisons evolved.
+
+[AGPL-3.0](LICENSE) · [Attribution and usage limits](NOTICE.md) · [Public model sources](model/native/open_setup.py). Weights, text features, full detectors and engine plans stay local. The image pipeline measurements do not cover video or concurrent streams.

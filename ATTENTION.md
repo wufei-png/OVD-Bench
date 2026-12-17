@@ -23,6 +23,8 @@ For a fixed 80-row deployment I would repeat an active embedding and discard the
 
 ![Strict wins by attention block and post-NMS ID changes by intervention](results/attention/attention.png)
 
+See [the attention grids and four-way detection panels](SPATIAL.md) for images 42 and 165.
+
 ## How many boxes changed?
 
 The original dynamic graph produced 226 person detections with one row and 223 with zero padding. I visited the zero-padded detections in descending confidence order and paired each to the unused reference box with the highest IoU, requiring at least 0.50. I used the padded input coordinates throughout.
@@ -62,7 +64,7 @@ The [earlier T4 run](RUNTIME.md#a-fixed-shape-can-change-the-answer) compared dy
 
 ## Reproduce
 
-Use the v1.11.0 checkout and [the open workflow](OPEN.md) to generate the public assets. From the repository root, run the probe in a Python 3.10 environment with NumPy, Pillow, ONNX, ONNX Runtime and Matplotlib. The probe runs on the CPU. The initial `make open-padding` uses the existing GPU workflow and can be skipped if its files are already present.
+Use the v1.12.0 checkout and [the open workflow](OPEN.md) to generate the public assets. From the repository root, run the probe in a Python 3.10 environment with NumPy, Pillow, ONNX, ONNX Runtime and Matplotlib. The probe runs on the CPU. The initial `make open-padding` uses the existing GPU workflow and can be skipped if its files are already present.
 
 ```sh
 make open-padding

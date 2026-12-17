@@ -8,7 +8,7 @@ For the [paired comparison through CPU NMS](../../ROWS.md), run `make rows` from
 
 ## Build and run
 
-Start with the [model setup](../README.md). If you used make fetch, copy .work/yolov8s-worldv2.pt to model/ and link .work/80/images to model/images before running the manual commands. Use v1.5.0 for these scripts. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
+Start with the [model setup](../README.md). If you used make fetch, copy .work/yolov8s-worldv2.pt to model/ and link .work/80/images to model/images before running the manual commands. Use the current checkout for the selected-row mode. The original fixed benchmark is also available at v1.5.0. For local export, use the CPU environment described there and the official yolov8s-worldv2.pt file. From the model directory run the following commands.
 
 ```sh
 cd native
