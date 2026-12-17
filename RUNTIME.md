@@ -75,7 +75,7 @@ For each image I supplied the first K embeddings to a dynamic ONNX model. Then I
 | 40 | 127/128 | 128/128 | 128/128 | 128/128 |
 | 80 | 128/128 | 128/128 | 128/128 | 128/128 |
 
-For YOLO-World with one class, the maximum score difference on a shared candidate was 0.460 with zero padding. Repeating the first active embedding brought it down to 0.0000141. The attention blocks use a maximum over text cues. A repeated cue does not introduce a new maximum in exact arithmetic. A zero input can create a different cue after projection. This is a plausible explanation of the pattern I measured, not a layer-by-layer attribution.
+For YOLO-World with one class, the maximum score difference on a shared candidate was 0.460 with zero padding. Repeating the first active embedding brought it down to 0.0000141. The attention blocks use a maximum over text cues. A repeated cue does not introduce a new maximum in exact arithmetic. A zero input can create a different cue after projection. In a [separate CPU experiment](ATTENTION.md), I traced the four attention blocks and masked the padded logits before each maximum. The same 26 images changed post-NMS IDs with zero padding as in the T4 run. Six of them changed the number of boxes.
 
 For new deployments I would bind the true K. If the engine requires 80 rows, try repeating the first embedding and masking the unused rows. Check the scores on your own inputs. The [padding study](results/open/padding-summary.csv) used FP32, and matching IDs do not guarantee identical boxes or scores. Use `make open-padding` to repeat it.
 

@@ -1,0 +1,119 @@
+{
+  "cases": {
+    "exact": {
+      "before": 0,
+      "after": 0,
+      "max_score_delta": 0.0,
+      "max_coordinate_delta": 0.0
+    },
+    "zero": {
+      "before": 39,
+      "after": 26,
+      "max_score_delta": 0.66966605,
+      "max_coordinate_delta": 725.4773
+    },
+    "mask_12": {
+      "before": 19,
+      "after": 9,
+      "max_score_delta": 0.16522765,
+      "max_coordinate_delta": 86.912445,
+      "restored": 17,
+      "introduced": 0
+    },
+    "mask_15": {
+      "before": 39,
+      "after": 26,
+      "max_score_delta": 0.66966605,
+      "max_coordinate_delta": 725.4782,
+      "restored": 0,
+      "introduced": 0
+    },
+    "mask_18": {
+      "before": 42,
+      "after": 27,
+      "max_score_delta": 0.6387897,
+      "max_coordinate_delta": 725.07184,
+      "restored": 0,
+      "introduced": 1
+    },
+    "mask_21": {
+      "before": 33,
+      "after": 22,
+      "max_score_delta": 0.6670682,
+      "max_coordinate_delta": 722.9465,
+      "restored": 4,
+      "introduced": 0
+    },
+    "mask_all": {
+      "before": 0,
+      "after": 0,
+      "max_score_delta": 7.3611736e-06,
+      "max_coordinate_delta": 0.0032958984
+    },
+    "repeat": {
+      "before": 0,
+      "after": 0,
+      "max_score_delta": 7.3611736e-06,
+      "max_coordinate_delta": 0.0032958984
+    },
+    "zero_logits": {
+      "before": 74,
+      "after": 74,
+      "max_score_delta": 0.9345802,
+      "max_coordinate_delta": 892.9135
+    }
+  },
+  "blocks": {
+    "12": {
+      "wins": 2070827,
+      "total": 3276800,
+      "percent": 63.1966,
+      "projection_norm": 10.232968,
+      "max_gate_delta": 0.04747981,
+      "max_feature_delta": 0.5786495
+    },
+    "15": {
+      "wins": 3804,
+      "total": 6553600,
+      "percent": 0.058,
+      "projection_norm": 6.8406696,
+      "max_gate_delta": 0.09736192,
+      "max_feature_delta": 0.8460212
+    },
+    "18": {
+      "wins": 1100500,
+      "total": 3276800,
+      "percent": 33.5846,
+      "projection_norm": 29.400982,
+      "max_gate_delta": 0.5651946,
+      "max_feature_delta": 3.8359785
+    },
+    "21": {
+      "wins": 1200991,
+      "total": 1638400,
+      "percent": 73.3027,
+      "projection_norm": 47.516193,
+      "max_gate_delta": 0.43590343,
+      "max_feature_delta": 3.2214332
+    }
+  },
+  "boxes": {
+    "exact": 226,
+    "zero": 223,
+    "matches": 221,
+    "unmatched_images": 6,
+    "changed_count": 6,
+    "changed_ids_all_matched": 20,
+    "same_ids_unmatched": 0
+  },
+  "disagreement_with_t4": {
+    "zero": {
+      "before_diff": 0,
+      "after_diff": 0
+    },
+    "repeat": {
+      "before_diff": 0,
+      "after_diff": 0
+    }
+  }
+}
