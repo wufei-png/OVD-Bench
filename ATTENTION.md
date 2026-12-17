@@ -2,7 +2,7 @@
 
 I gave YOLOv8s-worldv2 one CLIP embedding for `person`. Then I kept that embedding, appended 79 zero rows and told the decoder to ignore the extra channels. On COCO image 42, NMS chose location 32934 instead of 32895. Both runs kept one box. Their IoU was 0.885.
 
-[In the discussion, @pderrenger](https://github.com/orgs/ultralytics/discussions/27781#discussioncomment-20469558) pointed to the biased text projection and the maximum over prompts in [MaxSigmoidAttnBlock](https://github.com/ultralytics/ultralytics/blob/v8.4.23/ultralytics/nn/modules/block.py). I tested that explanation by changing what could win the maximum, leaving the detector weights and decoder alone.
+[In the discussion, @pderrenger](https://github.com/orgs/ultralytics/discussions/27781#discussioncomment-20469558) pointed to the biased text projection and the maximum over prompts in [MaxSigmoidAttnBlock](https://github.com/ultralytics/ultralytics/blob/v8.4.23/ultralytics/nn/modules/block.py#L570-L617). I tested that explanation by changing what could win the maximum, leaving the detector weights and decoder alone.
 
 With zero padding, 26 of 128 images had different location and class IDs after NMS. **Excluding the 79 padding rows from the four attention maxima restored the reference IDs on all 128 images.** Repeating the active embedding worked just as well. Setting the inactive attention logits to zero made things worse.
 
@@ -62,10 +62,13 @@ The [earlier T4 run](RUNTIME.md#a-fixed-shape-can-change-the-answer) compared dy
 
 ## Reproduce
 
-Use [the open workflow](OPEN.md) to generate the public assets. From the repository root, run the probe in a Python 3.10 environment with NumPy, Pillow, ONNX, ONNX Runtime and Matplotlib. The probe runs on the CPU. The initial `make open-padding` uses the existing GPU workflow and can be skipped if its files are already present.
+Use the v1.11.0 checkout and [the open workflow](OPEN.md) to generate the public assets. From the repository root, run the probe in a Python 3.10 environment with NumPy, Pillow, ONNX, ONNX Runtime and Matplotlib. The probe runs on the CPU. The initial `make open-padding` uses the existing GPU workflow and can be skipped if its files are already present.
 
 ```sh
 make open-padding
+python3.10 -m venv .work/attention-env
+. .work/attention-env/bin/activate
+python -m pip install numpy==1.24.4 pillow==11.3.0 onnx==1.16.0 onnxruntime==1.17.1 matplotlib==3.8.3
 bash tools/run_attention.sh
 ```
 

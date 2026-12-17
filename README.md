@@ -11,7 +11,7 @@ Both detectors now accept text at runtime. Change the words or the number of cla
 Use Linux x86-64, Docker with NVIDIA Container Toolkit, Git, Make and a CUDA GPU. The first run downloads the public detector, its text encoder, the tokenizer and COCO128. Allow several GB for the image, packages and weights. Use a single visible GPU.
 
 ```sh
-git clone --branch v1.10.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone --branch v1.11.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter
 make open-demo ARGS='--model world --words "bowl,broccoli" --words "a plate of food"'
 make open-demo ARGS='--model yoloe --words "bowl,broccoli" --words "a plate of food"'
@@ -30,7 +30,7 @@ Each command runs both vocabularies on one detector session. Find the annotated 
 | Tight latency budget | Compare TensorRT FP16 with FP32 on your data. Check scores near the threshold after building a new plan. |
 | Existing fixed COCO80 app | Keep `make demo` and `make reproduce`. The dynamic experiments use a separate directory. |
 
-A fixed class dimension and zero padding can change detections for YOLO-World. If you use only one class, test the real one-class input before deciding how to deploy it.
+**Why padding matters.** With one active YOLO-World prompt, zero padding changed post-NMS IDs on 26 of 128 images. Repeating the active embedding or excluding padding from all four attention maxima preserved the IDs on every image. [See the CPU ablation, box comparisons and reproduction steps](ATTENTION.md).
 
 ## What I measured
 
@@ -40,6 +40,6 @@ The earlier [fixed-slot sweep](FIXED.md#how-many-prompts-justify-gpu-filtering) 
 
 The chart shows the full 128-image sweep, with each model measured in a separate block. The [paired comparison](results/open/paired-summary.csv) alternates the models on the same inputs. Use the paired run to compare model speeds. The [evaluation report](EVALUATION.md) explains the accuracy tradeoff and why adding other words affected person detections.
 
-This release adds a [pinned CPU readback comparison](ROWS.md) to the dynamic vocabulary, deployment and evaluation studies. It includes no video benchmark. The [historical release](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.5.0) remains available unchanged.
+The [pinned CPU readback comparison](ROWS.md) uses a fixed detector with all 80 classes. It includes no video benchmark. The [historical release](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.5.0) remains available unchanged.
 
 Code is distributed under [AGPL-3.0](LICENSE). See [usage limits](NOTICE.md) and the [source links](OPEN.md) for upstream terms. The repository does not redistribute model weights, text features, datasets or TensorRT plans.

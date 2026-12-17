@@ -15,6 +15,8 @@ The detector takes images [1,3,1280,1280] and text [1,K,512]. The supported rang
 
 YOLO-World uses CLIP ViT-B/32. YOLOE uses MobileCLIP-B(LT) and applies the model's own text adapter inside the graph. The cache keys include the encoder digest and exact phrase. Encoded rows stay in memory and on disk. The active ordered set stays on the GPU until it changes. Reordering cached words avoids text encoding but does require a new feature upload. A different K also changes the output allocation. The CLI uses a single GPU and one image at a time.
 
+After `make open-padding`, follow the [attention experiment](ATTENTION.md#reproduce) to trace YOLO-World on the CPU using the exported graph and cached embeddings.
+
 ## Experiments
 
 ```sh
