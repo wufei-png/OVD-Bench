@@ -82,6 +82,7 @@ make benchmark
 make pipeline
 make open-pair
 make open-profiles
+make open-rebuilds
 ```
 
 ## 4. Check what changed before shipping
@@ -89,7 +90,7 @@ make open-profiles
 1. Fix preprocessing, class mapping and order. Test ties, empty and full outputs, the score boundary, and original image coordinates. Compare candidate IDs and scores before NMS.
 2. Apply the same class-aware NMS at IoU 0.45. Match boxes one-to-one by class at IoU ≥ 0.50. Inspect unmatched boxes, neighboring winners and near-threshold decisions. [Images 42 and 165](SPATIAL.md) show why counts and IDs answer different questions.
 3. Evaluate labeled data with the intended vocabulary and cutoff. Check important classes separately. COCO128 has only 126 matching label files. Agreement with FP32 is not ground truth.
-4. Recheck after changing the engine, profile or prompt list. At K=80, changing TensorRT plans preserved ordered candidate IDs on only 19/32 World images and 26/32 YOLOE images. Keep the validated plan and environment locally for rollback. [Profile comparison](RUNTIME.md#should-i-keep-a-separate-tensorrt-plan-for-large-vocabularies)
+4. Record the graph, text and plan hashes alongside the profile and environment. Keep the validated plan locally for rollback. Repeat the checks after any rebuild. On the [T4 rebuild study](REBUILDS.md), World opt5 rebuilds changed final IDs on 27–34 images at K=80. Test opt80 for workloads dominated by 80 prompts. It reduced latency in all nine cross-profile pairs for each model at K=80. At K=5 it lost all nine YOLOE pairs.
 
 ## 5. Measure concurrency and stream capacity
 

@@ -6,7 +6,9 @@ How much detector output should cross PCIe? What changes when you add a prompt? 
 
 On one T4, [batching four images](BATCH_INFERENCE.md) raised TensorRT throughput by about 15% for both models and pushed whole-call P95 from 11–12 ms to 37–40 ms. [Repeating an embedding](PADDING.md) preserved every candidate in the tested TensorRT plans, but mixed ONNX could still break a tie.
 
-Run `make open-batch` or `make open-padding-precision` to reproduce these studies. `make batch-check` checks [CUDA selection](BATCH.md) without model weights. These targets postdate v1.12.0.
+**Rebuilding can change detections.** With identical ONNX bytes and the same TensorRT profile, World rebuilds at optimum 5 changed final IDs on 27–34 of 128 images at K=80. [Compare 18 builds](REBUILDS.md) to see when changing the profile also saved time.
+
+Run `make open-batch`, `make open-padding-precision` or `make open-rebuilds` to reproduce these studies. `make batch-check` checks [CUDA selection](BATCH.md) without model weights. These targets postdate v1.12.0.
 
 ## Try two vocabularies
 

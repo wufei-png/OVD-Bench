@@ -32,14 +32,15 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 | Main · Can images share a filter launch? | [Batch fixtures and replay](model/native/batch_check.py) · [contract and verification](BATCH.md) | `make batch-check` and `make verify`. Per-image ordering and NMS matched the reference for batches up to eight. |
 | Main · Does repeat padding work at lower precision? | [Attention control](PADDING.md) · [per-image comparisons](results/padding/images.csv) · [summary](results/padding/agreement.csv) | `make open-padding-precision`. Repeat preserved every candidate record in this TensorRT build. Mixed ONNX changed some final IDs. |
 | Main · How many images per call? | [Study](BATCH_INFERENCE.md) · [5,760 calls](results/batch/calls.csv) · [agreement](results/batch/agreement.csv) · [AP](results/batch/ap.csv) | `make open-batch`. TensorRT B=4 improved throughput by about 15% on both models. B=1 had the lowest P95. |
+| Main · v1.15 · Does a rebuild change detections? | [Study](REBUILDS.md) · [18 builds](results/rebuilds/builds.csv) · [111 pair comparisons](results/rebuilds/agreement.csv) · [latency](results/rebuilds/latency.csv) · [AP](results/rebuilds/ap.csv) | `make open-rebuilds`. Rebuilds can change final IDs at fixed settings. At K=80, opt80 won all nine build pairs per model on latency. |
 
 ## Open experiments
 
 | Question | Next controlled comparison |
 |---|---|
-| How much of the profile difference comes from rebuilding? | Build multiple [opt5 and opt80 plans](RUNTIME.md#should-i-keep-a-separate-tensorrt-plan-for-large-vocabularies) with identical settings apart from the profile. Include repeated builds of the [all-active mask control](PADDING.md#what-the-attention-control-shows) at K=80. Compare within and across groups. |
 | Does the batch choice transfer to an L4? | Reuse the [T4 inputs](results/study.sha256), rebuild plans on each card, and repeat the [paired size sweep](BATCH_INFERENCE.md) with the same timing boundaries and accuracy checks. |
 | Does a small CPU copy still help for scattered classes? | Hold the full output fixed and compare separate row copies, a device gather and mapped filtering on the same class IDs through NMS. The [prefix comparison](ROWS.md) only covers contiguous rows. |
+| Where does opt80 start to help? | Reuse the [same builds](REBUILDS.md) at intermediate K values. Measure the cost of changing K and switching plans on an ordered prompt trace. |
 | What happens under live load? | Start with [matched worker and caller limits](DECISIONS.md#5-measure-concurrency-and-stream-capacity). This needs a video workload, per-stream telemetry and a device trace. |
 
 ## Evidence recovered in v1.12.0

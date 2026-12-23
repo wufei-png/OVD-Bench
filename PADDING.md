@@ -27,7 +27,7 @@ Each cell counts images out of 128 whose final `(location, class)` set differed 
 
 Within the same 80-slot World graph, masked zeros and unmasked repeats produced identical ordered candidate records in all 1,920 comparisons. With zeros as input, allowing the unused rows to enter the four maxima changed final IDs on 26, 26 and 28 images at K=1 across the three backends. This isolates an effect of the attention inputs at fixed shape.
 
-Switching to the separate mask engine also changed results in TensorRT. Even at **K=80 with every row active**, 58 of 128 images changed final IDs and 12 changed box counts between the two plans. The corresponding ONNX graph pairs agreed exactly. The TensorRT comparison changes graph structure and build together. Repeated builds would be needed to separate those effects. Validate the plan you intend to ship.
+Switching to the separate mask engine also changed results in TensorRT. Even at **K=80 with every row active**, 58 of 128 images changed final IDs and 12 changed box counts between the two plans. The corresponding ONNX graph pairs agreed exactly. The [rebuild study](REBUILDS.md) reproduced the original plans' outputs and added a static control without the mask. Rebuilding the dynamic opt5 graph alone changed final IDs on 27–34 images. Validate the plan you intend to ship.
 
 ## A tie changes the winner
 

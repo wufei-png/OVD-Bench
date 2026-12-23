@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 
-def build(path, opt):
+def build(path, opt, *, output=None, detailed=False):
     import tensorrt as trt
 
     logger = trt.Logger(trt.Logger.WARNING)
@@ -19,6 +19,8 @@ def build(path, opt):
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, 1 << 30)
     config.set_flag(trt.BuilderFlag.FP16)
     config.builder_optimization_level = 1
+    if detailed:
+        config.profiling_verbosity = trt.ProfilingVerbosity.DETAILED
     if net.get_input(0).shape[0] < 0:
         profile = builder.create_optimization_profile()
         profile.set_shape(
@@ -32,7 +34,7 @@ def build(path, opt):
     blob = builder.build_serialized_network(net, config)
     if not blob:
         raise RuntimeError("TensorRT build failed")
-    out = path.with_suffix(f".opt{opt}.plan")
+    out = output or path.with_suffix(f".opt{opt}.plan")
     out.write_bytes(bytes(blob))
     print(out, out.stat().st_size, flush=True)
 

@@ -1,11 +1,14 @@
 """Cross-check the recovered and illustrated measurements against their source runs."""
 
 import csv
+from collections import Counter
 import json
 from pathlib import Path
 import unittest
 
 import numpy as np
+import rebuild_report
+from rebuilds import build_order, schedule, settings
 from spatial import grids
 from study_report import difference, latency, summarize
 
@@ -18,6 +21,63 @@ def records(path):
 
 
 class ResearchTests(unittest.TestCase):
+    def test_rebuild_schedule(self):
+        names = list(range(128))
+        order = list(build_order())
+        self.assertEqual(len(set(order)), 18)
+        for start in (0, 6, 12):
+            self.assertEqual(
+                len({plan.rsplit("-", 1)[0] for plan in order[start : start + 6]}), 6
+            )
+        for model, count, plans in settings():
+            expected = 12 if model == "world" and count == 80 else 6
+            self.assertEqual(len(plans), expected)
+            calls = list(schedule(names, plans))
+            slots = Counter((position, plan) for _, _, position, plan in calls)
+            self.assertEqual(len(slots), expected**2)
+            self.assertEqual(set(slots.values()), {768 // expected})
+            positions = {(repeat, name, plan): pos for repeat, name, pos, plan in calls}
+            for repeat, name, position, plan in calls:
+                self.assertEqual(
+                    position + positions[repeat ^ 1, name, plan], expected - 1
+                )
+
+    def test_rebuild_results(self):
+        builds = records("results/rebuilds/builds.csv")
+        rebuild_report.validate_builds(builds)
+        with self.assertRaises(ValueError):
+            rebuild_report.validate_builds(
+                [dict(builds[0], graph_sha256="0" * 64), *builds[1:]]
+            )
+        images = records("results/rebuilds/images.csv")
+        calls = records("results/rebuilds/calls.csv")
+        tactics = records("results/rebuilds/tactics.csv")
+        self.assertEqual(len(images), 111 * 128)
+        self.assertEqual(len(calls), 30 * 768)
+        agreement, latency = rebuild_report.summarize(images, calls, tactics)
+        for name, rows in (("agreement", agreement), ("latency", latency)):
+            self.assertEqual(
+                [{key: str(value) for key, value in row.items()} for row in rows],
+                records(f"results/rebuilds/{name}.csv"),
+            )
+        self.assertCountEqual(
+            [(row["plan"], row["k"]) for row in records("results/rebuilds/ap.csv")],
+            [(plan, "80") for plan in build_order()],
+        )
+        for changes in (
+            dict(ordered_us="nan"),
+            dict(position="1"),
+            dict(candidates="-1"),
+        ):
+            with self.assertRaises(ValueError):
+                rebuild_report.summarize(
+                    images, [dict(calls[0], **changes), *calls[1:]], tactics
+                )
+        with self.assertRaises(ValueError):
+            rebuild_report.summarize(images[:-1], calls, tactics)
+        with self.assertRaises(ValueError):
+            rebuild_report.summarize(images, calls, tactics + tactics[:1])
+
     def test_study_agreement(self):
         for study, count in (("padding", 150), ("batch", 40)):
             images = records(f"results/{study}/images.csv")

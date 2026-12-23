@@ -87,7 +87,9 @@ The [mixed precision follow-up](PADDING.md) uses one dynamic graph per backend f
 
 Both profiles allowed 1–80 classes. I built one plan at optimum 5 and another at optimum 80. At K=80, opt80 reduced the median from 12.52 to 11.53 ms for YOLO-World and from 12.64 to 12.02 ms for YOLOE. At K=5, the two plans were within 0.12 ms for both models. Each pair used the same image and text. These were separate builds and separate runs from the three-backend comparison.
 
-I wouldn't route by K on latency alone. Switching plans at K=80 preserved the ordered pre-NMS IDs on only 19/32 images for World and 26/32 for YOLOE. A plan rebuild can also change tactics. I didn't separate that variability from the profile choice. The demo defaults to opt5.
+I wouldn't route by K on latency alone. Switching plans at K=80 preserved the ordered pre-NMS IDs on only 19/32 images for World and 26/32 for YOLOE. This run used one build per profile. The demo defaults to opt5.
+
+In the [follow-up with three builds per configuration](REBUILDS.md), opt80 was faster at K=80 in all nine cross-profile pairs per model. At K=5 the result depended on the World build pair and favored opt5 for YOLOE. Even with a fixed profile, rebuilding could change detections.
 
 [Profile timings](results/open/profiles-summary.csv) · [Profile output changes](results/open/profiles-changes.csv)
 

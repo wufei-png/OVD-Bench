@@ -49,6 +49,7 @@ The native launcher expects nvidia-smi to list one GPU. Use Docker for isolation
 | batch-check | On the main branch, compile and [check batched CUDA filtering](BATCH.md) on synthetic inputs |
 | open-padding-precision | [Compare exact and padded vocabularies](PADDING.md) with FP32, mixed ONNX and TensorRT |
 | open-batch | [Benchmark image batches](BATCH_INFERENCE.md) of 1, 2, 4 and 8 with all 80 text embeddings |
+| open-rebuilds | [Rebuild six TensorRT configurations](REBUILDS.md) three times each. Compare detections, AP and paired latency at batch one. |
 | build | Prepare mixed FP16 ONNX and build a TensorRT plan locally |
 | verify | Check thresholds, ties, provider placement and CPU vs CUDA selection, then time the baseline paths. The main branch also replays grouped COCO128 outputs |
 | benchmark / evaluate | Compare three detectors and evaluate predictions, or repeat evaluation from candidates.npz |

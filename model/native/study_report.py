@@ -152,7 +152,11 @@ def score(study, root):
 
 
 def summarize(study, rows):
-    groups = {tuple(map(str, key)): {} for key in comparisons(study)}
+    return summarize_pairs(comparisons(study), rows)
+
+
+def summarize_pairs(pairs, rows):
+    groups = {tuple(map(str, key)): {} for key in pairs}
     names = sorted({row["image"] for row in rows})
     if len(names) != 128:
         raise ValueError("Expected 128 images")

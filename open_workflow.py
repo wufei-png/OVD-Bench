@@ -2,6 +2,7 @@
 
 import os
 import sys
+from time import time_ns
 
 
 def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
@@ -114,6 +115,12 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
             *(paths or [base / "80/images/000000000009.jpg"]),
         )
     py("prompts.py")
+    if action == "open-rebuilds":
+        folder = root / f"rebuilds-{time_ns()}"
+        py("rebuilds.py", "build", folder)
+        py("rebuilds.py", "collect", folder)
+        py("rebuild_report.py", folder)
+        return call(sys.executable, base.parent / "tools/rebuild_plot.py", folder)
     if action == "open-pair":
         py("head_to_head.py")
         return call(sys.executable, base.parent / "tools/open_results.py")

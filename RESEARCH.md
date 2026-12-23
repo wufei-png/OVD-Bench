@@ -73,3 +73,7 @@ The [CPU ablation](ATTENTION.md) reproduced the same affected images as the T4 c
 Changing the number of rows can break a tie even when the added rows duplicate an active cue. The [mixed precision study](PADDING.md) found an example on image 294. It also exposed a limitation of testing a fix with a second engine. The two TensorRT plans differed even with all 80 rows active.
 
 Changing the number of images introduces another shape choice. The [batch comparison](BATCH_INFERENCE.md) keeps 80 text rows and varies the image count in one detector invocation. It pairs synchronized timings with the candidate and box differences for each size.
+
+## 10. Can the same graph give different detections after a rebuild?
+
+The [18-plan study](REBUILDS.md) replayed the original TensorRT plans and then built fresh ones from the same inputs. At K=80, two World opt5 builds both returned 831 boxes but disagreed on the final IDs of 31 images. The three YOLOE opt80 builds agreed on every candidate despite differences in the named tactics. Keeping the exact validated plan makes the comparison reproducible on the tested device.

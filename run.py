@@ -174,7 +174,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "action",
-        choices="doctor fetch export compile demo verify batch-check build benchmark evaluate pipeline study report regression reproduce rows open-demo open-freeze open-check open-bench open-ort open-deploy open-profiles open-sensitivity open-pair open-padding open-padding-precision open-batch open-eval".split(),
+        choices="doctor fetch export compile demo verify batch-check build benchmark evaluate pipeline study report regression reproduce rows open-demo open-freeze open-check open-bench open-ort open-deploy open-profiles open-rebuilds open-sensitivity open-pair open-padding open-padding-precision open-batch open-eval".split(),
     )
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--images", type=Path, nargs="+")

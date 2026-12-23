@@ -6,10 +6,14 @@ from onnx import TensorProto, helper
 from attention import BLOCKS
 
 
-def add_mask(model):
-    graph = model.graph
-    text = next(value for value in graph.input if value.name == "text")
+def fix_text_size(model):
+    text = next(value for value in model.graph.input if value.name == "text")
     text.type.tensor_type.shape.dim[1].dim_value = 80
+    return model
+
+
+def add_mask(model):
+    graph = fix_text_size(model).graph
     graph.input.append(
         helper.make_tensor_value_info("keep", TensorProto.BOOL, [1, 1, 1, 1, 80])
     )
