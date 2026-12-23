@@ -17,12 +17,19 @@ struct Row {
 };
 static_assert(sizeof(Row) == 28, "unexpected padding");
 
-template <bool two_pass, bool four_way = false>
+constexpr int max_batch = 4;
+
+template <bool two_pass, bool four_way = false, bool batched = false>
 __global__ void scan(const float *__restrict__ raw, Row *rows, int *count,
-                     int active = K) {
+                     int active = K, int stride = 0, float threshold = 0.15f) {
   const int i = blockIdx.x * blockDim.x + threadIdx.x;
   if (i >= N)
     return;
+  if constexpr (batched) {
+    raw += blockIdx.y * stride;
+    rows += blockIdx.y * N;
+    count += blockIdx.y;
+  }
   float high = raw[4 * N + i];
   int label = 0;
   if (two_pass) {
@@ -65,7 +72,7 @@ __global__ void scan(const float *__restrict__ raw, Row *rows, int *count,
         label = c;
       }
     }
-    if (high < 0.15f)
+    if (high < (batched ? threshold : 0.15f))
       return;
   }
   rows[atomicAdd(count, 1)] = {
@@ -73,6 +80,12 @@ __global__ void scan(const float *__restrict__ raw, Row *rows, int *count,
       float(label),
       high,
       {raw[i], raw[N + i], raw[2 * N + i], raw[3 * N + i]}};
+}
+
+void order_rows(Row *rows, int count) {
+  std::sort(rows, rows + count, [](const Row &left, const Row &right) {
+    return left.index < right.index;
+  });
 }
 
 struct CpuScan {
@@ -124,7 +137,13 @@ struct Workspace {
   std::unique_ptr<Row[]> ordinary;
   Row *device = nullptr, *pinned = nullptr, *mapped = nullptr;
   int *size = nullptr;
+  Row *batch_host = nullptr, *batch_mapped = nullptr;
+  int *batch_counts = nullptr;
   ~Workspace() {
+    if (batch_host)
+      cudaFreeHost(batch_host);
+    if (batch_counts)
+      cudaFree(batch_counts);
     if (pinned)
       cudaFreeHost(pinned);
     if (device)
@@ -240,8 +259,7 @@ static int run(void *ptr, const float *raw, int mode, int *count, Row **out,
   auto rows = mode >= 5 ? w->pinned : w->ordinary.get();
   if (!mapped && *count)
     CHECK(cudaMemcpy(rows, dest, *count * sizeof(Row), cudaMemcpyDeviceToHost));
-  std::sort(rows, rows + *count,
-            [](const Row &a, const Row &b) { return a.index < b.index; });
+  order_rows(rows, *count);
   *out = rows;
   return 0;
 }
@@ -255,4 +273,36 @@ extern "C" int run_open(void *ptr, const float *raw, int active, int *count,
   if (active < 1 || active > 80)
     return int(cudaErrorInvalidValue);
   return run(ptr, raw, 6, count, out, active);
+}
+
+extern "C" int run_batch(void *ptr, const float *raw, int batch, int capacity,
+                         int active, float threshold, int *counts, Row **out) {
+  auto workspace = static_cast<Workspace *>(ptr);
+  if (!workspace || !raw || !counts || !out || batch < 1 || batch > max_batch ||
+      active < 1 || active > capacity || capacity > 80 ||
+      !(threshold >= 0 && threshold <= 1))
+    return int(cudaErrorInvalidValue);
+  if (!workspace->batch_host)
+    CHECK(cudaHostAlloc(&workspace->batch_host, max_batch * N * sizeof(Row),
+                        cudaHostAllocMapped));
+  if (!workspace->batch_mapped)
+    CHECK(cudaHostGetDevicePointer(&workspace->batch_mapped,
+                                   workspace->batch_host, 0));
+  if (!workspace->batch_counts)
+    CHECK(cudaMalloc(&workspace->batch_counts, max_batch * sizeof(int)));
+  CHECK(cudaMemset(workspace->batch_counts, 0, batch * sizeof(int)));
+  dim3 grid((N + 255) / 256, batch);
+  scan<false, false, true><<<grid, 256>>>(raw, workspace->batch_mapped,
+                                          workspace->batch_counts, active,
+                                          (4 + capacity) * N, threshold);
+  CHECK(cudaGetLastError());
+  CHECK(cudaMemcpy(counts, workspace->batch_counts, batch * sizeof(int),
+                   cudaMemcpyDeviceToHost));
+  for (int image = 0; image < batch; ++image) {
+    if (counts[image] < 0 || counts[image] > N)
+      return int(cudaErrorInvalidValue);
+    order_rows(workspace->batch_host + image * N, counts[image]);
+  }
+  *out = workspace->batch_host;
+  return 0;
 }

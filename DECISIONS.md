@@ -90,3 +90,18 @@ make open-profiles
 2. Apply the same class-aware NMS at IoU 0.45. Match boxes one-to-one by class at IoU ≥ 0.50. Inspect unmatched boxes, neighboring winners and near-threshold decisions. [Images 42 and 165](SPATIAL.md) show why counts and IDs answer different questions.
 3. Evaluate labeled data with the intended vocabulary and cutoff. Check important classes separately. COCO128 has only 126 matching label files. Agreement with FP32 is not ground truth.
 4. Recheck after changing the engine, profile or prompt list. At K=80, changing TensorRT plans preserved ordered candidate IDs on only 19/32 World images and 26/32 YOLOE images. Keep the validated plan and environment locally for rollback. [Profile comparison](RUNTIME.md#should-i-keep-a-separate-tensorrt-plan-for-large-vocabularies)
+
+## 5. Measure concurrency and stream capacity
+
+Before comparing worker pools, replay the same predictions through [single-image and batched selection](BATCH.md). Then check the complete detector on the same inputs. A change in batch composition can affect inference even if the filter agrees exactly.
+
+| Question | Evidence to collect |
+|---|---|
+| Can requests reach both workers? | Record the effective upstream concurrency limit separately from the number of initialized model instances. A caller that waits for each response before sending the next can leave a second worker idle. |
+| Did the workers overlap? | Trace start, end, instance ID and actual batch size around every inference call. Report time with two or more distinct instances in flight. A few logged overlaps establish occurrence. GPU kernel overlap requires a device timeline from the same run. |
+| Did batching help? | Hold the caller limit, model, engine, source load and maximum batch size fixed. Change the pool first, then vary queue delay separately. Compare the batch histogram, queue wait, end-to-end P95, throughput and peak memory. |
+| Did every stream keep up? | Track input, decoded and analyzed frames separately. Check per-stream drops, output progress, queue growth, allocation failures and restarts throughout the window. Verify the active filter path and count any fallbacks to full readback. |
+
+For example, compare two pools with two callers, two instances and a maximum batch of four. Repeat with one caller as a separate control. Alternate run order and keep the warm-up, measurement window, sampling interval and failure rules identical. Four consecutive samples above a limit cover a different time span at 15-second and 30-second intervals.
+
+Keep the run ID, hardware, versions, configuration and input resolution with each result. Report the highest tested pass and the next tested failure for each source workload. Flag missing telemetry or an interrupted window and repeat it. A startup check or a sampled memory peak can miss a later allocation failure. The [published image timings](FIXED.md) provide no stream limits.

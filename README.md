@@ -4,6 +4,8 @@ How much detector output should cross PCIe? What changes when you add a prompt? 
 
 [Research history](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduce the benchmarks](REPRODUCE.md)
 
+On the main branch, `make batch-check` checks [CUDA selection for one to four images](BATCH.md) without model weights. The detector benchmarks below still use batch one.
+
 ## Try two vocabularies
 
 Use Linux x86-64, Git, GNU Make, Docker with NVIDIA Container Toolkit and an idle CUDA GPU. The first run downloads public assets and builds local artifacts. Allow several GB. Use `GPU=1` to select another device.

@@ -33,6 +33,42 @@ class Tests(unittest.TestCase):
         np.testing.assert_array_equal(nms(rows), rows[[0, 2]])
         self.assertEqual(nms(rows[:0]).shape, (0, 7))
 
+    def test_batch_reference(self):
+        from batch_check import edge_batch
+
+        for active in (1, 7):
+            raw = edge_batch(active, 0.5)
+            rows = [reference(image[None], active, 0.5) for image in raw]
+            self.assertEqual([len(result) for result in rows], [2, 0, 33600, 3])
+            np.testing.assert_array_equal(rows[0][:, :2], [[1, 0], [33599, active - 1]])
+            self.assertEqual(len(nms(rows[0])), 1 if active == 1 else 2)
+            np.testing.assert_array_equal(nms(rows[2])[:, :2], [[0, active - 1]])
+            np.testing.assert_array_equal(nms(rows[3])[:, :2], [[0, 0]])
+
+    def test_invalid_batches(self):
+        from unittest.mock import Mock
+        from path_b import Filter
+
+        workspace = Filter.__new__(Filter)
+        workspace.handle = True
+        value = Mock()
+        value.device_name.return_value = "cuda"
+        value.data_type.return_value = "tensor(float)"
+        for shape, active, threshold in (
+            ((0, 84, 33600), 1, 0.15),
+            ((5, 84, 33600), 1, 0.15),
+            ((2, 84, 33601), 1, 0.15),
+            ((2, 5, 33600), 2, 0.15),
+            ((2, 85, 33600), 80, 0.15),
+            ((2, 84, 33600), 1, float("nan")),
+            ((2, 84, 33600), 1, 1.1),
+        ):
+            value.shape.return_value = shape
+            with self.subTest(shape=shape, active=active, threshold=threshold):
+                with self.assertRaises(ValueError):
+                    workspace.select_batch(value, active, threshold)
+        value.data_ptr.assert_not_called()
+
 
 class Rendering(unittest.TestCase):
     def test_letterbox(self):

@@ -1,6 +1,7 @@
 """CUDA filtering on a synchronized, GPU-resident ONNX Runtime output."""
 
 import ctypes as c
+from operator import index
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +21,7 @@ MODES = (
     "selected",
 )
 SHAPE = (1, 84, 33600)
+MAX_BATCH = 4
 
 
 class Filter:
@@ -98,6 +100,48 @@ class Filter:
             )
         )
         return self._view(ptr, count)
+
+    def select_batch(self, value, active, threshold=0.15):
+        """Return one borrowed candidate array per image, valid until reuse or close."""
+        shape = value.shape()
+        active = index(active)
+        if (
+            not self.handle
+            or len(shape) != 3
+            or not 1 <= shape[0] <= MAX_BATCH
+            or shape[2] != SHAPE[2]
+            or not 1 <= active <= shape[1] - 4 <= 80
+            or not 0 <= threshold <= 1
+            or value.device_name().lower() != "cuda"
+            or value.data_type() != "tensor(float)"
+        ):
+            raise ValueError("Invalid CUDA batch, vocabulary size or score threshold")
+        batch = shape[0]
+        counts = (c.c_int * batch)()
+        self.lib.run_batch.argtypes = [
+            c.c_void_p,
+            c.c_void_p,
+            c.c_int,
+            c.c_int,
+            c.c_int,
+            c.c_float,
+            c.POINTER(c.c_int),
+            c.POINTER(c.POINTER(c.c_float)),
+        ]
+        self.check(
+            self.lib.run_batch(
+                self.handle,
+                value.data_ptr(),
+                batch,
+                shape[1] - 4,
+                active,
+                threshold,
+                counts,
+                c.byref(self._ptr),
+            )
+        )
+        rows = np.ctypeslib.as_array(self._ptr, shape=(batch, SHAPE[2], 7))
+        return [image[:count] for image, count in zip(rows, counts, strict=True)]
 
     def _view(self, ptr, count):
         address = c.addressof(ptr.contents)

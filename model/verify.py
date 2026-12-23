@@ -19,13 +19,15 @@ def session(path, cuda):
     return s
 
 
-def reference(raw, active=K):
+def reference(raw, active=K, threshold=0.15):
     if raw.shape != (1, 84, 33600) or not np.isfinite(raw).all():
         raise ValueError("Expected finite FP32 [1,84,33600]")
+    if not 1 <= active <= 80 or not 0 <= threshold <= 1:
+        raise ValueError("Invalid vocabulary size or score threshold")
     scores = raw[0, 4 : 4 + active]
     label = scores.argmax(axis=0)
     score = scores.max(axis=0)
-    idx = np.flatnonzero(score >= np.float32(0.15))
+    idx = np.flatnonzero(score >= np.float32(threshold))
     return np.column_stack((idx, label[idx], score[idx], raw[0, :4][:, idx].T)).astype(
         np.float32
     )

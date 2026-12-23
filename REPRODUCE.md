@@ -46,8 +46,9 @@ The native launcher expects nvidia-smi to list one GPU. Use Docker for isolation
 | doctor | Check the CUDA device, Python imports and build commands |
 | fetch | Download and SHA-256 check the [official checkpoint](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-worldv2.pt) and [COCO128](https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip), join labels by filename and write dataset.json |
 | export / compile | Export FP32 graphs or compile the class-specific kernel |
+| batch-check | On the main branch, compile and [check batched CUDA filtering](BATCH.md) on synthetic inputs |
 | build | Prepare mixed FP16 ONNX and build a TensorRT plan locally |
-| verify | Check thresholds, ties, provider placement and CPU vs CUDA selection, then time the baseline paths |
+| verify | Check thresholds, ties, provider placement and CPU vs CUDA selection, then time the baseline paths. The main branch also replays grouped COCO128 outputs |
 | benchmark / evaluate | Compare three detectors and evaluate predictions, or repeat evaluation from candidates.npz |
 | pipeline | Time cached JPEG files through CPU NMS at 0, 2 and 4 workers |
 | study | Compare six active prefixes of the same 80-class output, including controlled candidate densities |

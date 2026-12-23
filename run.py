@@ -174,7 +174,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "action",
-        choices="doctor fetch export compile demo verify build benchmark evaluate pipeline study report regression reproduce rows open-demo open-freeze open-check open-bench open-ort open-deploy open-profiles open-sensitivity open-pair open-padding open-eval".split(),
+        choices="doctor fetch export compile demo verify batch-check build benchmark evaluate pipeline study report regression reproduce rows open-demo open-freeze open-check open-bench open-ort open-deploy open-profiles open-sensitivity open-pair open-padding open-eval".split(),
     )
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--images", type=Path, nargs="+")
@@ -208,14 +208,6 @@ def main():
     os.chdir(OUT)
     if a == "fetch":
         return fetch()
-    import onnxruntime as ort
-    import numpy as np
-    import torch
-    import ultralytics
-    import onnx
-    import matplotlib
-    from pycocotools import cocoeval
-
     gpu = sp.check_output(
         [
             "nvidia-smi",
@@ -227,6 +219,17 @@ def main():
     if len(gpu.splitlines()) != 1:
         raise ValueError("Expose exactly one GPU to the process")
     arch = gpu.split(",")[1].strip().replace(".", "")
+    if a == "batch-check":
+        compile_cuda(K)
+        return py("batch_check.py")
+    import onnxruntime as ort
+    import numpy as np
+    import torch
+    import ultralytics
+    import onnx
+    import matplotlib
+    from pycocotools import cocoeval
+
     device = ort.OrtValue.ortvalue_from_numpy(np.ones(1, np.float32), "cuda", 0)
     if device.device_name().lower() != "cuda":
         raise RuntimeError("CUDA required")
@@ -317,6 +320,7 @@ def main():
         )
     if a in ("verify", "reproduce"):
         py("check.py")
+        py("batch_check.py", "--raw", "raw")
         py(
             "compare.py",
             "--modes",
