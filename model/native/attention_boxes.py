@@ -16,7 +16,7 @@ def match(ref, test):
     boxes = corners(ref)
     used = np.zeros(len(ref), dtype=bool)
     hits = []
-    for b in corners(test):
+    for row, b in zip(test, corners(test)):
         if used.all():
             break
         overlap = np.minimum(boxes[:, 2:], b[2:]) - np.maximum(boxes[:, :2], b[:2])
@@ -27,7 +27,7 @@ def match(ref, test):
             - inter
         )
         iou = inter / np.maximum(union, 1e-9)
-        iou[used] = 0
+        iou[used | (ref[:, 1] != row[1])] = 0
         best = iou.argmax()
         if iou[best] >= 0.5:
             hits.append(iou[best])

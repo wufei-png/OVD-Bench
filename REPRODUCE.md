@@ -5,7 +5,7 @@
 Use Linux x86-64, GNU Make, Git, Docker and NVIDIA Container Toolkit. The image is pinned to NVIDIA's public TensorRT 24.02 release. Accept NVIDIA's applicable container terms before pulling it. The tested card was a T4 with driver 570.133.07. Expose a single GPU and keep it idle during timing. Allow several GB for downloads and intermediates, plus Docker's image storage. A first run includes engine building and can take tens of minutes.
 
 ```sh
-git clone --branch v1.12.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter
 make doctor
 make demo
@@ -47,6 +47,8 @@ The native launcher expects nvidia-smi to list one GPU. Use Docker for isolation
 | fetch | Download and SHA-256 check the [official checkpoint](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-worldv2.pt) and [COCO128](https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip), join labels by filename and write dataset.json |
 | export / compile | Export FP32 graphs or compile the class-specific kernel |
 | batch-check | On the main branch, compile and [check batched CUDA filtering](BATCH.md) on synthetic inputs |
+| open-padding-precision | [Compare exact and padded vocabularies](PADDING.md) with FP32, mixed ONNX and TensorRT |
+| open-batch | [Benchmark image batches](BATCH_INFERENCE.md) of 1, 2, 4 and 8 with all 80 text embeddings |
 | build | Prepare mixed FP16 ONNX and build a TensorRT plan locally |
 | verify | Check thresholds, ties, provider placement and CPU vs CUDA selection, then time the baseline paths. The main branch also replays grouped COCO128 outputs |
 | benchmark / evaluate | Compare three detectors and evaluate predictions, or repeat evaluation from candidates.npz |
@@ -64,6 +66,21 @@ Repeat the same command after a failure. Downloads retry and verify hashes. Expo
 Report generation needs latency.csv, stages.csv, quality.csv, throughput.csv, candidates.npz and the matching images. The prompt chart additionally needs study.csv. Agreement means the same location/class pairs after NMS. A difference example has a changed class histogram. The renderer considers only images with [source credits](model/native/credits.json) and omits a panel if no example qualifies.
 
 The older [GTX 1060 instructions](HISTORICAL_REPLAY.md) use a separate encoder. They are not prerequisites for any release target.
+
+## Padding and batch study environment
+
+The [padding](PADDING.md) and [batch](BATCH_INFERENCE.md) studies used the individual scripts behind the Make targets, with CPU preparation and scoring on a separate host. Both studies used the same public checkpoints, text vectors and COCO128 files. [Input and plan digests](results/study.sha256) identify this run. TensorRT plans are local build outputs. Different builds can select different tactics.
+
+| Step | Environment |
+|---|---|
+| CPU export | Python 3.12.11, PyTorch 2.10.0+cu128 on CPU, Ultralytics 8.4.23, ONNX 1.23.0, opset 17. Fresh CPU encodings matched both cached text files byte for byte. |
+| Mask insertion and mixed precision conversion | Python 3.10, ONNX 1.16.0 and ONNX Runtime GPU 1.20.2. FP32 image, text and prediction buffers throughout. |
+| Inference | One 15,360 MiB Tesla T4, PCIe Gen3 ×16, driver 570.133.07, Xeon Silver 4216, container limit 8 CPUs. CUDA 12.3.2, cuDNN 9.0.0.306, Python 3.10.12, NumPy 1.26.4, Pillow 11.3.0. |
+| `ort32` and `ort16` | ONNX Runtime GPU 1.20.2, CUDA provider, HEURISTIC convolution search and bound device buffers. `ort16` uses [mixed precision conversion](model/native/fp16.py). |
+| `trt16` | TensorRT 8.6.3, [FP16 enabled](model/native/vocab_trt.py) on FP32 graphs, builder optimization level 1 and 1 GiB workspace. Dynamic K uses min/opt/max 1/5/80. The mask graph has a static 80 slots. Dynamic B uses 1/4/8. |
+| Scoring | NumPy 1.26.4, Pillow 11.3.0, pycocotools 2.0.7. |
+
+Mixed precision permits individual operations to retain higher precision. The builder reported conversions of small weights and values outside the finite FP16 range. The measurements include those conversions. The default Docker workflow uses the [pinned CPU export dependencies](requirements.txt), so compare outputs and record local hashes when repeating these tests.
 
 ## Environment provenance
 

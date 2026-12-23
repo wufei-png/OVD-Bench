@@ -1,6 +1,6 @@
-"""Batch-one detector export with one text axis that can vary at runtime."""
+"""Export a detector with either dynamic vocabulary size or dynamic image batch."""
 
-import sys
+import argparse
 import torch
 import onnx
 from ultralytics import YOLOE, YOLOWorld
@@ -31,8 +31,10 @@ class OpenHead(torch.nn.Module):
         return self.net.predict(images, tpe=text)
 
 
-def emit(net, path, text, dynamic):
+def emit(net, path, text, dynamic, batch=False):
     axes = {"text": {1: "classes"}, "output0": {1: "channels"}} if dynamic else None
+    if batch:
+        axes = {"images": {0: "batch"}, "output0": {0: "batch"}}
     net.eval()
     torch.onnx.export(
         net,
@@ -48,9 +50,16 @@ def emit(net, path, text, dynamic):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--batch", action="store_true")
+    parser.add_argument("models", nargs="*")
+    args = parser.parse_args()
     torch.set_num_threads(4)
     torch.manual_seed(11)
-    for tag in sys.argv[1:] or ["world", "yoloe"]:
+    for tag in args.models or ["world", "yoloe"]:
         net = OpenHead(tag)
-        emit(net, tag + ".onnx", torch.randn(1, 5, 512), True)
+        if args.batch:
+            emit(net, tag + "-batch.onnx", torch.randn(1, 80, 512), False, batch=True)
+        else:
+            emit(net, tag + ".onnx", torch.randn(1, 5, 512), True)
         print(tag, sum(p.numel() for p in net.parameters()), flush=True)

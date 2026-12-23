@@ -21,7 +21,7 @@ MODES = (
     "selected",
 )
 SHAPE = (1, 84, 33600)
-MAX_BATCH = 4
+MAX_BATCH = 8
 
 
 class Filter:

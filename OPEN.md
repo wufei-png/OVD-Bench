@@ -11,9 +11,9 @@ make open-demo BACKEND=trt16 ARGS='--model yoloe --words "person" --words "perso
 
 The first two commands use the default image. Supply your own file for the street example. The demo writes images and JSON under .work/open/demo, grouped by model and backend. Each invocation reuses the same output filenames. Use distinct, comma-separated phrases. Do not pass the fixed COCO selector PROMPTS to this workflow. Text beyond the encoder context fails explicitly. A new phrase is a query, not a guarantee of a useful detection.
 
-The detector takes images [1,3,1280,1280] and text [1,K,512]. The supported range is 1–80. Its raw output is [1,4+K,33600]. The mapped CUDA kernel reads K rows and returns ordered candidates for CPU NMS. The demo accepts any K in the range without rebuilding the model. The evaluation grid uses 1, 5, 20, 40 and 80.
+The demo takes images [1,3,1280,1280] and text [1,K,512]. The supported range is 1–80. Its raw output is [1,4+K,33600]. The mapped CUDA kernel reads K rows and returns ordered candidates for CPU NMS. The demo accepts any K in the range without rebuilding the model. The evaluation grid uses 1, 5, 20, 40 and 80.
 
-YOLO-World uses CLIP ViT-B/32. YOLOE uses MobileCLIP-B(LT) and applies the model's own text adapter inside the graph. The cache keys include the encoder digest and exact phrase. Encoded rows stay in memory and on disk. The active ordered set stays on the GPU until it changes. Reordering cached words avoids text encoding but does require a new feature upload. A different K also changes the output allocation. The CLI uses a single GPU and one image at a time.
+YOLO-World uses CLIP ViT-B/32. YOLOE uses MobileCLIP-B(LT) and applies the model's own text adapter inside the graph. The cache keys include the encoder digest and exact phrase. Encoded rows stay in memory and on disk. The active ordered set stays on the GPU until it changes. Reordering cached words avoids text encoding but does require a new feature upload. A different K also changes the output allocation. The demo uses a single GPU and one image at a time.
 
 After `make open-padding`, follow the [attention experiment](ATTENTION.md#reproduce) to trace YOLO-World on the CPU using the exported graph and cached embeddings.
 
@@ -26,6 +26,8 @@ make open-bench
 make open-deploy
 make open-pair
 make open-padding
+make open-padding-precision
+make open-batch
 make open-freeze ARGS='--model world --words "bowl,a red backpack,broccoli"'
 make open-profiles
 make open-sensitivity
@@ -36,6 +38,8 @@ make open-eval BACKEND=trt16
 - open-ort runs FP32 and mixed FP16. open-bench adds a local TensorRT engine with min/opt/max K of 1/5/80.
 - open-deploy compares the dynamic model to exact-K, zero-padded 80-slot and fixed-vocabulary exports. The frozen and folded cases use K of 5 and 80.
 - open-pair alternates the two detectors on each shared input. open-padding holds the vocabulary fixed while comparing zero and repeated rows with exact-length input.
+- open-padding-precision compares [padding and attention masks](PADDING.md) across three backends. It keeps the same dynamic detector for exact K, zero and repeat.
+- open-batch exports a [dynamic image batch](BATCH_INFERENCE.md) with 80 shared embeddings. It times both ordered candidates and the complete batch through CPU NMS.
 - open-freeze exports frozen.onnx, folded.onnx and labels.json under .work/open/fixed. The two graphs take images alone. Changing the vocabulary requires a new export.
 - open-profiles compares two TensorRT optimization targets (5 and 80) over the same 1–80 range. Build each engine on its target device.
 - open-sensitivity keeps person in every set and separates raw scores from the single-label decision.
@@ -49,7 +53,7 @@ Run commands from the root of the checkout. For example, add GPU=1 to select the
 
 The ONNX input is an ordered sequence of normalized text embeddings. For COCO runs, the labels come from [the shared list](model/vocabulary.py). A custom prompt set uses the provided order. To emulate a fixed 80-slot request, add --pad zero or --pad repeat inside ARGS. The latter repeats the first embedding in inactive slots. The filter reads only the requested prefix. Neither padding option changes the fixed COCO workflow from v1.5.
 
-The benchmark writes CSVs and NumPy arrays under .work/open. From that directory run `python3 ../../tools/open_results.py` to rebuild the summaries and precision plot. Only summarize complete comparisons. The stream of text features, image upload, shape binding, warm-ups, CPU reference checks and NMS are outside the detector timer. The GPU filter, record transfer and CPU restoration of location order are inside. For the dataset evaluation, predictions are converted from the padded image back to the original coordinates before scoring.
+The benchmark writes CSVs and NumPy arrays under .work/open. From that directory run `python3 ../../tools/open_results.py` to rebuild the original summaries and precision plot. The two new studies use [study_report.py](model/native/study_report.py) and separate `padding/` and `batch/` directories. Only summarize complete comparisons. The stream of text features, image upload, shape binding, warm-ups, CPU reference checks and NMS are outside the detector timer. The GPU filter, record transfer and CPU restoration of location order are inside. For the dataset evaluation, predictions are converted from the padded image back to the original coordinates before scoring.
 
 ## Tested scope
 

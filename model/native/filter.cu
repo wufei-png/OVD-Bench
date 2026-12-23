@@ -17,7 +17,7 @@ struct Row {
 };
 static_assert(sizeof(Row) == 28, "unexpected padding");
 
-constexpr int max_batch = 4;
+constexpr int max_batch = 8;
 
 template <bool two_pass, bool four_way = false, bool batched = false>
 __global__ void scan(const float *__restrict__ raw, Row *rows, int *count,

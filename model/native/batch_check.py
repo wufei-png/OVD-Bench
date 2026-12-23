@@ -23,6 +23,7 @@ def edge_batch(active, threshold):
     raw[0, 3 + active, -1] = np.nextafter(cutoff, np.float32(1))
     raw[2, 3 + active] = cutoff
     raw[3, 4, [0, 128, 33599]] = cutoff
+    raw[4:, 4:] = raw[3::-1, 4:]
     return raw
 
 
@@ -41,7 +42,7 @@ def check_edges(workspace):
         for threshold in (0.05, 0.15, 0.5):
             raw = edge_batch(active, threshold)
             for capacity in sorted({active, 80}):
-                for batch in (4, 1, 3, 2):
+                for batch in (8, 1, 4, 3, 2, 7, 5, 6):
                     check_batch(workspace, raw[:batch], active, threshold, capacity)
                     checked += 1
     print(f"{checked} synthetic batches matched NumPy and per-image NMS")

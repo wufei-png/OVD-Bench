@@ -22,7 +22,8 @@ class Runtime:
             if self.engine is None:
                 raise RuntimeError("Failed to deserialize engine")
             self.context = self.engine.create_execution_context()
-            self.has_text = self.engine.num_io_tensors == 3
+            self.has_text = self.engine.num_io_tensors >= 3
+            self.has_mask = self.engine.num_io_tensors == 4
             self.cuda = c.CDLL("libcudart.so.12")
             self.stream = c.c_void_p()
             if self.cuda.cudaStreamCreate(c.byref(self.stream)):
@@ -39,28 +40,37 @@ class Runtime:
             )
             if self.session.get_providers()[0] != "CUDAExecutionProvider":
                 raise RuntimeError("CUDA required")
-            self.has_text = len(self.session.get_inputs()) == 2
+            self.has_text = len(self.session.get_inputs()) >= 2
+            self.has_mask = len(self.session.get_inputs()) == 3
         self.count = 0
         self.repeat = False
+        self.mask = False
         self.last = None
 
-    def bind(self, text, capacity=None, repeat=False):
+    def bind(self, text, capacity=None, repeat=False, *, mask=False, image=None):
+        if image is not None and image is not self.image:
+            self.image = image
+            self.count = 0
+        batch = self.image.shape()[0]
         count = text.shape[1]
         capacity = count if capacity is None else capacity
         if (
             text.shape != (1, count, 512)
             or not 1 <= count <= capacity <= 80
             or text.dtype != np.float32
+            or (mask and not self.has_mask)
+            or (self.has_mask and capacity != 80)
         ):
-            raise ValueError("Expected FP32 [1,K,512] within 1..80")
+            raise ValueError("Invalid text shape, capacity or attention mask")
         if (
             capacity == self.count
             and repeat == self.repeat
+            and mask == self.mask
             and np.array_equal(self.last, text)
         ):
             return
         self.active = count
-        shape = (1, 4 + capacity, 33600)
+        shape = (batch, 4 + capacity, 33600)
         if self.count != capacity:
             self.output = ort.OrtValue.ortvalue_from_shape_and_type(
                 shape, np.float32, "cuda", 0
@@ -75,11 +85,20 @@ class Runtime:
             if repeat:
                 host[:, count:] = text[:, :1]
             upload(self.features, host)
+        if self.has_mask:
+            keep = np.arange(80) < (count if mask else 80)
+            self.keep = ort.OrtValue.ortvalue_from_numpy(
+                keep.reshape(1, 1, 1, 1, 80), "cuda", 0
+            )
         if self.trt:
+            if not self.context.set_input_shape("images", tuple(self.image.shape())):
+                raise ValueError("Unsupported image shape")
             if self.has_text:
                 if not self.context.set_input_shape("text", (1, capacity, 512)):
                     raise ValueError("Unsupported text shape")
                 self.context.set_tensor_address("text", self.features.data_ptr())
+            if self.has_mask:
+                self.context.set_tensor_address("keep", self.keep.data_ptr())
             missing = self.context.infer_shapes()
             if missing:
                 raise ValueError(f"Unbound TensorRT shape inputs: {missing}")
@@ -92,12 +111,15 @@ class Runtime:
             self.io.bind_ortvalue_input("images", self.image)
             if self.has_text:
                 self.io.bind_ortvalue_input("text", self.features)
+            if self.has_mask:
+                self.io.bind_ortvalue_input("keep", self.keep)
             self.io.bind_ortvalue_output("output0", self.output)
         self.repeat = repeat
+        self.mask = mask
         self.count = capacity
         self.last = text.copy()
 
-    def run(self, workspace):
+    def run(self, workspace, *, batched=False):
         if self.trt:
             if not self.context.execute_async_v3(
                 self.stream.value
@@ -106,6 +128,8 @@ class Runtime:
         else:
             self.session.run_with_iobinding(self.io)
             self.io.synchronize_outputs()
+        if batched:
+            return workspace.select_batch(self.output, self.active)
         return workspace.select(self.output, self.active)
 
     def close(self):

@@ -4,14 +4,16 @@ How much detector output should cross PCIe? What changes when you add a prompt? 
 
 [Research history](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduce the benchmarks](REPRODUCE.md)
 
-On the main branch, `make batch-check` checks [CUDA selection for one to four images](BATCH.md) without model weights. The detector benchmarks below still use batch one.
+On one T4, [batching four images](BATCH_INFERENCE.md) raised TensorRT throughput by about 15% for both models and pushed whole-call P95 from 11–12 ms to 37–40 ms. [Repeating an embedding](PADDING.md) preserved every candidate in the tested TensorRT plans, but mixed ONNX could still break a tie.
+
+Run `make open-batch` or `make open-padding-precision` to reproduce these studies. `make batch-check` checks [CUDA selection](BATCH.md) without model weights. These targets postdate v1.12.0.
 
 ## Try two vocabularies
 
 Use Linux x86-64, Git, GNU Make, Docker with NVIDIA Container Toolkit and an idle CUDA GPU. The first run downloads public assets and builds local artifacts. Allow several GB. Use `GPU=1` to select another device.
 
 ```sh
-git clone --branch v1.12.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
+git clone https://github.com/wufei-png/yolo-world-candidate-filter.git
 cd yolo-world-candidate-filter
 make open-demo ARGS='--model world --words "bowl,broccoli" --words "a plate of food"'
 make open-demo ARGS='--model yoloe --words "bowl,broccoli" --words "a plate of food"'

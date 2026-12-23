@@ -45,6 +45,34 @@ def open_workflow(args, paths, base, native, call, py, stage, compile_cuda):
     tags = (
         [args.model] if action in ("open-demo", "open-freeze") else ["world", "yoloe"]
     )
+    if action in ("open-padding-precision", "open-batch"):
+        study = "batch" if action == "open-batch" else "padding"
+        opt = 4 if study == "batch" else 5
+        graphs = []
+        for tag in tags:
+            prepare(tag)
+            name = tag + ("-batch" if study == "batch" else "")
+            options = ["--batch"] if study == "batch" else []
+            stage(name, [name + ".onnx"], lambda: py("vocab_export.py", tag, *options))
+            graphs.append(name)
+        if study == "padding":
+            stage("world-mask", ["world-mask.onnx"], lambda: py("mask_export.py"))
+            graphs.append("world-mask")
+        for name in graphs:
+            stage(name + "-half", [name + "-half.onnx"], lambda: py("fp16.py", name))
+            stage(
+                f"{name}-trt-{opt}",
+                [f"{name}.opt{opt}.plan"],
+                lambda: py("vocab_trt.py", str(opt), name + ".onnx"),
+            )
+        py("prompts.py")
+        for tag in tags:
+            for backend in ("ort32", "ort16", "trt16"):
+                py("precision_study.py", study, tag, backend)
+        py("study_report.py", study)
+        if study == "batch":
+            call(sys.executable, base.parent / "tools/batch_plot.py", study)
+        return
     for tag in tags:
         prepare(tag)
         stage(tag, [tag + ".onnx"], lambda: py("vocab_export.py", tag))

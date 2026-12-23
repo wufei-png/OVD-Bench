@@ -60,7 +60,7 @@ I used the same dynamic ONNX graph at one and 80 rows, with FP32 CPU execution. 
 
 I also ran exact and zero-padded inputs through the original graph without probes. I checked each image's ID differences and largest score and coordinate differences against the instrumented run. On image 42 I checked the entire detector output for exact, zero and repeat, and compared the active outputs of repeat and mask-all directly.
 
-The [earlier T4 run](RUNTIME.md#a-fixed-shape-can-change-the-answer) compared dynamic K to a separate static graph. Here the CPU experiment isolates one prompt and one checkpoint. It does not measure latency, dataset AP, mixed precision or YOLOE.
+The [earlier T4 run](RUNTIME.md#a-fixed-shape-can-change-the-answer) compared dynamic K to a separate static graph. Here the CPU experiment isolates one prompt and one checkpoint. The [T4 follow-up](PADDING.md) tests all four maxima together across precisions and includes a separate YOLOE padding control.
 
 ## Reproduce
 

@@ -18,6 +18,8 @@ flowchart TD
     I --> J["Challenge the CPU baseline with a smaller copy"]
     I --> K["Change the actual vocabulary and compare YOLOE"]
     K --> L["Trace padding through four attention maxima"]
+    L --> M["Repeat the intervention in mixed precision"]
+    H --> N["Batch images in one detector call"]
 ```
 
 ## 1. How much of the CPU path was actually scanning?
@@ -65,3 +67,9 @@ Keeping the person embedding fixed while adding 79 labels changed final person I
 On 26 images, even adding zeros changed the final person IDs. Repeating the active embedding preserved the IDs. [The community explanation](https://github.com/orgs/ultralytics/discussions/27781#discussioncomment-20469558) suggested testing the maximum over text cues. With all 79 zero rows still present I excluded their logits from four attention reductions. That restored the one-row IDs on every image. Setting logits to zero changed 74 images because zero can beat a negative score.
 
 The [CPU ablation](ATTENTION.md) reproduced the same affected images as the T4 comparison. Only six changed the number of boxes. The [spatial study](SPATIAL.md) follows a score crossing the threshold and a pair of locations exchanging rank. This is why I check both ordered records and geometric agreement before drawing conclusions about deployment.
+
+## 9. Do the conclusions survive a shape change?
+
+Changing the number of rows can break a tie even when the added rows duplicate an active cue. The [mixed precision study](PADDING.md) found an example on image 294. It also exposed a limitation of testing a fix with a second engine. The two TensorRT plans differed even with all 80 rows active.
+
+Changing the number of images introduces another shape choice. The [batch comparison](BATCH_INFERENCE.md) keeps 80 text rows and varies the image count in one detector invocation. It pairs synchronized timings with the candidate and box differences for each size.

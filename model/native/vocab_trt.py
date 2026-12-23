@@ -19,7 +19,13 @@ def build(path, opt):
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, 1 << 30)
     config.set_flag(trt.BuilderFlag.FP16)
     config.builder_optimization_level = 1
-    if net.num_inputs == 2 and net.get_input(1).shape[1] < 0:
+    if net.get_input(0).shape[0] < 0:
+        profile = builder.create_optimization_profile()
+        profile.set_shape(
+            "images", (1, 3, 1280, 1280), (opt, 3, 1280, 1280), (8, 3, 1280, 1280)
+        )
+        config.add_optimization_profile(profile)
+    elif net.num_inputs == 2 and net.get_input(1).shape[1] < 0:
         profile = builder.create_optimization_profile()
         profile.set_shape("text", (1, 1, 512), (1, opt, 512), (1, 80, 512))
         config.add_optimization_profile(profile)

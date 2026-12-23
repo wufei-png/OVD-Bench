@@ -7,6 +7,7 @@ import unittest
 
 import numpy as np
 from spatial import grids
+from study_report import difference, latency, summarize
 
 ROOT = Path(__file__).parent
 
@@ -17,6 +18,112 @@ def records(path):
 
 
 class ResearchTests(unittest.TestCase):
+    def test_study_agreement(self):
+        for study, count in (("padding", 150), ("batch", 40)):
+            images = records(f"results/{study}/images.csv")
+            self.assertEqual(len(images), count * 128)
+            summary = summarize(study, images)
+            expected = records(f"results/{study}/agreement.csv")
+            self.assertEqual(
+                [{key: str(value) for key, value in row.items()} for row in summary],
+                expected,
+            )
+            for row in summary:
+                reference, variant = row["reference"], row["variant"]
+                if reference == variant or (
+                    row["k"] == "80"
+                    and (reference, variant)
+                    in (
+                        ("exact", "zero"),
+                        ("exact", "repeat"),
+                        ("mask", "zero_control"),
+                        ("mask", "repeat_control"),
+                    )
+                ):
+                    self.assertEqual(row["changed_ids"], 0)
+                    self.assertEqual(row["changed_records"], 0)
+                    self.assertEqual(row["changed_nms"], 0)
+                    self.assertEqual(row["max_score_delta"], 0)
+            with self.assertRaises(ValueError):
+                summarize(study, images[:-1])
+            with self.assertRaises(ValueError):
+                summarize(study, images + [images[0]])
+
+    def test_fp32_padding_replay(self):
+        images = records("results/padding/images.csv")
+        for model in ("world", "yoloe"):
+            old = {
+                (row["image"], row["k"], row["pad"]): (
+                    row["candidate_ids_match"] == "1",
+                    row["post_nms_ids_match"] == "1",
+                )
+                for row in records(f"results/open/{model}-padding.csv")
+            }
+            current = {
+                (row["image"], row["k"], row["variant"]): (
+                    row["lost"] == row["added"] == "0",
+                    row["lost_nms"] == row["added_nms"] == "0",
+                )
+                for row in images
+                if row["model"] == model
+                and row["backend"] == "ort32"
+                and row["reference"] == "exact"
+                and row["variant"] in ("zero", "repeat")
+            }
+            self.assertEqual(old, current)
+
+    def test_batch_timing(self):
+        images = records("results/batch/images.csv")
+        names = sorted({row["image"] for row in images})
+        exports = records("results/batch/export.csv")
+        self.assertEqual(len(exports), 480)
+        self.assertEqual(
+            {(row["model"], int(row["batch"]), row["first_image"]) for row in exports},
+            {
+                (model, size, name)
+                for model in ("world", "yoloe")
+                for size in (1, 2, 4, 8)
+                for name in names[::size]
+            },
+        )
+        self.assertTrue(
+            all(
+                float(row[field]) == 0
+                for row in exports
+                for field in ("max_box_delta", "max_score_delta")
+            )
+        )
+        calls = records("results/batch/calls.csv")
+        self.assertEqual(len(calls), 5760)
+        rows = latency(calls, images)
+        self.assertEqual(
+            [{key: str(value) for key, value in row.items()} for row in rows],
+            records("results/batch/latency.csv"),
+        )
+        self.assertTrue(all(row["images"] == 512 for row in rows))
+        self.assertEqual(
+            {(row["model"], row["backend"], str(row["batch"])) for row in rows},
+            {
+                (row["model"], row["backend"], row["batch"])
+                for row in records("results/batch/ap.csv")
+            },
+        )
+        for field, value in (("position", "1"), ("boxes", "-1"), ("nms_end_us", "nan")):
+            with self.assertRaises(ValueError):
+                latency([dict(calls[0], **{field: value}), *calls[1:]], images)
+
+    def test_score_delta_and_box_matches(self):
+        base = np.array([[1, 2, 0.75, 10, 10, 4, 4]], np.float32)
+        other = base.copy()
+        other[0, 2] = 0.5
+        self.assertEqual(difference(base, other)["max_score_delta"], 0.25)
+        other[0, 0] = 3
+        result = difference(base, other)
+        self.assertEqual(result["max_score_delta"], "")
+        self.assertEqual(result["matched_iou50"], 1)
+        self.assertEqual(result["lost_nms"], 1)
+        self.assertEqual(result["added_nms"], 1)
+
     def test_profiles(self):
         old = records("results/history/prototype.csv")
         new = records("results/history/priority.csv")

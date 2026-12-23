@@ -81,6 +81,8 @@ For new deployments I would bind the true K. If the engine requires 80 rows, try
 
 [World per image](results/open/world-padding.csv) · [YOLOE per image](results/open/yoloe-padding.csv)
 
+The [mixed precision follow-up](PADDING.md) uses one dynamic graph per backend for exact K and both 80-row fills. Repeating a row preserved every ID in the tested TensorRT plan. With mixed ONNX, even a small change could break a tie and move the final ID.
+
 ## Should I keep a separate TensorRT plan for large vocabularies?
 
 Both profiles allowed 1–80 classes. I built one plan at optimum 5 and another at optimum 80. At K=80, opt80 reduced the median from 12.52 to 11.53 ms for YOLO-World and from 12.64 to 12.02 ms for YOLOE. At K=5, the two plans were within 0.12 ms for both models. Each pair used the same image and text. These were separate builds and separate runs from the three-backend comparison.

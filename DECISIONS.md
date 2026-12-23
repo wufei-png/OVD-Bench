@@ -28,7 +28,7 @@ flowchart TD
 | Words and count change | Feed normalized text features at runtime. Cache by encoder and phrase, preserve order and bind the actual K. | Include cold encoding and rebinding if users change lists often. The paired timings exclude both. |
 | Fixed count, different words | Keep text as input. Compare exact static K and dynamic K. | FP32 medians differed by less than 1% in the 32-image comparison. Measure on your runtime before maintaining multiple exports. |
 | Stable ordered list | Compare frozen features with folding the classification computation into weights. | Folding saved 6–9% in four FP32 comparisons. Changing the list requires re-export. |
-| Fixed capacity with unused rows | For World repeat an active embedding, then discard duplicates **before** thresholding and ranking. | Zero padding changed final IDs on 26/128 person images. Recheck each checkpoint and precision. A zero attention score can beat a negative one. |
+| Fixed capacity with unused rows | For World repeat an active embedding, then discard duplicates **before** thresholding and ranking. | [On the T4](PADDING.md), repeat preserved every record in one TensorRT plan. Mixed ONNX changed final IDs on 1/128 person images with repeat and 25/128 with zeros. Check the exact build. |
 
 [Paired timing and deployment data](RUNTIME.md) · [Dataset definitions](EVALUATION.md) · [Padding evidence](ATTENTION.md)
 
@@ -94,6 +94,8 @@ make open-profiles
 ## 5. Measure concurrency and stream capacity
 
 Before comparing worker pools, replay the same predictions through [single-image and batched selection](BATCH.md). Then check the complete detector on the same inputs. A change in batch composition can affect inference even if the filter agrees exactly.
+
+On the [single-caller T4 test](BATCH_INFERENCE.md), TensorRT B=4 improved throughput over B=1 by about 15% on both models. Whole-call P95 through CPU NMS rose from 11–12 ms to 37–40 ms. Start with B=1 for a tight latency budget. Test B=4 when images are already available together. For a queue, add the actual time spent waiting to form each batch.
 
 | Question | Evidence to collect |
 |---|---|

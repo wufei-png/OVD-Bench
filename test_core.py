@@ -39,7 +39,9 @@ class Tests(unittest.TestCase):
         for active in (1, 7):
             raw = edge_batch(active, 0.5)
             rows = [reference(image[None], active, 0.5) for image in raw]
-            self.assertEqual([len(result) for result in rows], [2, 0, 33600, 3])
+            self.assertEqual(
+                [len(result) for result in rows], [2, 0, 33600, 3, 3, 33600, 0, 2]
+            )
             np.testing.assert_array_equal(rows[0][:, :2], [[1, 0], [33599, active - 1]])
             self.assertEqual(len(nms(rows[0])), 1 if active == 1 else 2)
             np.testing.assert_array_equal(nms(rows[2])[:, :2], [[0, active - 1]])
@@ -56,7 +58,7 @@ class Tests(unittest.TestCase):
         value.data_type.return_value = "tensor(float)"
         for shape, active, threshold in (
             ((0, 84, 33600), 1, 0.15),
-            ((5, 84, 33600), 1, 0.15),
+            ((9, 84, 33600), 1, 0.15),
             ((2, 84, 33601), 1, 0.15),
             ((2, 5, 33600), 2, 0.15),
             ((2, 85, 33600), 80, 0.15),
