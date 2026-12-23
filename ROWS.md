@@ -71,8 +71,8 @@ The [raw timings](results/rows/real.csv) and [summary](results/rows/real-summary
 Follow the [Docker prerequisites](REPRODUCE.md) and choose an idle GPU.
 
 ```sh
-git clone --branch v1.10.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
-cd yolo-world-candidate-filter
+git clone --branch v1.10.0 https://github.com/wufei-png/OVD-Bench.git
+cd OVD-Bench
 make rows
 ```
 

@@ -1,4 +1,4 @@
-IMAGE ?= world-repro:1.5
+IMAGE ?= ovd-bench:1.5
 GPU ?= 0
 PROMPTS ?= 80
 BACKEND ?= ort32

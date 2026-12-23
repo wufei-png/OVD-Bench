@@ -7,8 +7,8 @@ I timed three ways to run the official YOLOv8s-worldv2 checkpoint on all 128 COC
 ## Run it
 
 ```sh
-git clone --branch v1.5.0 https://github.com/wufei-png/yolo-world-candidate-filter.git
-cd yolo-world-candidate-filter
+git clone --branch v1.5.0 https://github.com/wufei-png/OVD-Bench.git
+cd OVD-Bench
 make demo
 make reproduce
 ```
@@ -112,7 +112,7 @@ Against full readback on COCO128 the GPU won 256 of 256 filter-only pairs at K=1
 
 ## Regression and earlier results
 
-The scan-only K=72 case above still uses 80 embedded classes. For the following test I rebuilt [v1.4.0](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.4.0) and compared it with this release using the first 72 prompts and eight zero feature rows. The raw graphs were identical. All 384 per-image candidate arrays matched exactly. This configuration covers 64 represented categories and 857 labeled boxes.
+The scan-only K=72 case above still uses 80 embedded classes. For the following test I rebuilt [v1.4.0](https://github.com/wufei-png/OVD-Bench/tree/v1.4.0) and compared it with this release using the first 72 prompts and eight zero feature rows. The raw graphs were identical. All 384 per-image candidate arrays matched exactly. This configuration covers 64 represented categories and 857 labeled boxes.
 
 | Median ms | v1.4.0 | v1.5.0 |
 |---|---:|---:|

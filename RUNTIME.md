@@ -8,7 +8,7 @@ The biggest surprise was a change in detections. With YOLO-World, padding a sing
 
 ## What actually changes
 
-In the [v1.5 study](https://github.com/wufei-png/yolo-world-candidate-filter/tree/v1.5.0) the detector always computed 80 class scores. I varied how many of those rows the downstream filter scanned. Here one detector graph per model accepts text of shape [1,K,512] and produces [1,4+K,33600]. Changing K changes the detector's classification work. The CUDA filter consumes that shape directly. Both models still process the full 1280 × 1280 image.
+In the [v1.5 study](https://github.com/wufei-png/OVD-Bench/tree/v1.5.0) the detector always computed 80 class scores. I varied how many of those rows the downstream filter scanned. Here one detector graph per model accepts text of shape [1,K,512] and produces [1,4+K,33600]. Changing K changes the detector's classification work. The CUDA filter consumes that shape directly. Both models still process the full 1280 × 1280 image.
 
 At K=1 the FP32 output occupies 0.64 MiB on the GPU. At K=80 it occupies 10.77 MiB. We already filter on the GPU, so neither path copies the full tensor to the host. Only qualifying records and a four-byte count come back. A 94% reduction in tensor size does not predict the reduction in detector time.
 

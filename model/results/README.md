@@ -31,7 +31,7 @@ MaxPool was slower on my i7-8700 with ONNX Runtime 1.30.0 and four intra-op thre
 Run these commands from the model directory. Install ONNX Runtime with CUDA support for the GPU runs. The input files for the filter test are described in [the replay instructions](../../HISTORICAL_REPLAY.md). To compare detectors, use the [conversion steps](../README.md) with --raw on each tag and save the compact files as old-detector.onnx and new-detector.onnx. The detector test uses COCO128 JPEGs directly.
 
 ```sh
-base=https://github.com/wufei-png/yolo-world-candidate-filter/releases/download
+base=https://github.com/wufei-png/OVD-Bench/releases/download
 curl -fL "$base/v1.0.0/candidate-filter-72.onnx" -o old.onnx
 curl -fL "$base/v1.1.0/candidate-filter-72.onnx" -o new.onnx
 python benchmark.py old.onnx new.onnx raw/*.bin > filter-run.csv

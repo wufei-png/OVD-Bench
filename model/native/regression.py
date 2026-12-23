@@ -13,7 +13,7 @@ import onnx
 from vocabulary import IDS
 
 REV = "b5178b591812ed684d90517dd6e91827f68abdac"
-SHA = "9057377fa7960132c2248ee4564f22e8cbb70e5df1dc702b724f9225d343e6f5"
+SHA = "678a123aff110dabe566254090dfdb706b11bf47a3a8c612dba4f337d9b47e0d"
 
 
 def old_code():
@@ -27,7 +27,7 @@ def old_code():
                 "4",
                 "-o",
                 archive,
-                f"https://codeload.github.com/wufei-png/yolo-world-candidate-filter/tar.gz/{REV}",
+                f"https://codeload.github.com/wufei-png/OVD-Bench/tar.gz/{REV}",
             ],
             check=True,
         )

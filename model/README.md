@@ -23,7 +23,7 @@ The exporter checks the [official checkpoint](https://github.com/ultralytics/ass
 | v11.onnx | Standalone ONNX filter without weights |
 | squeeze.onnx | Standalone CPU variant with ReduceMax |
 
-These are the names in the Make output directory. The manual converter names detector files yolov8s-worldv2-coco80-1280 with a -raw, -compact or -compact-cpu suffix. The standalone exporter uses candidate-filter-80 with an optional -cpu suffix. The [v1.1 downloads](https://github.com/wufei-png/yolo-world-candidate-filter/releases/tag/v1.1.0) are only for the earlier 72-class experiment.
+These are the names in the Make output directory. The manual converter names detector files yolov8s-worldv2-coco80-1280 with a -raw, -compact or -compact-cpu suffix. The standalone exporter uses candidate-filter-80 with an optional -cpu suffix. The [v1.1 downloads](https://github.com/wufei-png/OVD-Bench/releases/tag/v1.1.0) are only for the earlier 72-class experiment.
 
 ## Interfaces
 

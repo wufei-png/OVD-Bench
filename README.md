@@ -1,6 +1,6 @@
-# Deploying YOLO-World and YOLOE on an NVIDIA T4
+# OVD-Bench: Benchmarking Inference Performance and Prediction Consistency in Open-Vocabulary Object Detection
 
-How much detector output should cross PCIe? What changes when you add a prompt? This project compares two small open-vocabulary detectors and follows the predictions from text embeddings to CPU non-maximum suppression (NMS). It includes runnable demos, paired measurements and the experiments that changed the deployment advice.
+How much detector output should cross PCIe? What changes when you add a prompt? OVD-Bench compares YOLO-World and YOLOE on an NVIDIA T4 and follows the predictions from text embeddings to CPU non-maximum suppression (NMS). It includes runnable demos, paired measurements and the experiments that changed the deployment advice.
 
 [Research history](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduce the benchmarks](REPRODUCE.md)
 
@@ -15,8 +15,8 @@ Run `make open-batch`, `make open-padding-precision` or `make open-rebuilds` to 
 Use Linux x86-64, Git, GNU Make, Docker with NVIDIA Container Toolkit and an idle CUDA GPU. The first run downloads public assets and builds local artifacts. Allow several GB. Use `GPU=1` to select another device.
 
 ```sh
-git clone https://github.com/wufei-png/yolo-world-candidate-filter.git
-cd yolo-world-candidate-filter
+git clone https://github.com/wufei-png/OVD-Bench.git
+cd OVD-Bench
 make open-demo ARGS='--model world --words "bowl,broccoli" --words "a plate of food"'
 make open-demo ARGS='--model yoloe --words "bowl,broccoli" --words "a plate of food"'
 ```
@@ -77,6 +77,6 @@ On image 165, a score near the left edge crossed 0.15 when I added 79 zero text 
 
 ## History and scope
 
-The [GTX 1060 replay](GTX1060.md) and [72-class T4 experiments](HISTORY.md) used different text sources. Keep those baselines separate. The [release history](https://github.com/wufei-png/yolo-world-candidate-filter/releases) and discussions on [CPU transfer size](https://github.com/orgs/ultralytics/discussions/27773) and [padding](https://github.com/orgs/ultralytics/discussions/27781) explain how the comparisons evolved.
+The [GTX 1060 replay](GTX1060.md) and [72-class T4 experiments](HISTORY.md) used different text sources. Keep those baselines separate. The [release history](https://github.com/wufei-png/OVD-Bench/releases) and discussions on [CPU transfer size](https://github.com/orgs/ultralytics/discussions/27773) and [padding](https://github.com/orgs/ultralytics/discussions/27781) explain how the comparisons evolved.
 
 [AGPL-3.0](LICENSE) · [Attribution and usage limits](NOTICE.md) · [Public model sources](model/native/open_setup.py). Weights, text features, full detectors and engine plans stay local. The image pipeline measurements do not cover video or concurrent streams.
