@@ -20,8 +20,9 @@ make doctor
 make demo BACKEND=trt16 ARGS="--images samples"
 make demo PROMPTS="dog,cat,person"
 make study
-make regression PROMPTS=72
 ```
+
+For the 72-class regression, run `make regression PROMPTS=72` from a [current checkout](REPRODUCE.md#docker). GitHub now serves the v1.4.0 source archive under the OVD-Bench name, which changes the archive digest checked by v1.5.0.
 
 Put your JPEGs under samples for the batch example. See [installation, stage commands and retry instructions](REPRODUCE.md) for native setup, GPU selection, network settings and cache behavior. [Download the official weights](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-worldv2.pt) only if you want to run the converter manually.
 
