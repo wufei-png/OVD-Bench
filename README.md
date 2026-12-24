@@ -2,7 +2,7 @@
 
 How much detector output should cross PCIe? What changes when you add a prompt? OVD-Bench compares YOLO-World and YOLOE on an NVIDIA T4 and follows the predictions from text embeddings to CPU non-maximum suppression (NMS). It includes runnable demos, paired measurements and the experiments that changed the deployment advice.
 
-[Research history](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduce the benchmarks](REPRODUCE.md)
+[Roadmap](ROADMAP.md) · [Research history](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduce the benchmarks](REPRODUCE.md)
 
 On one T4, [batching four images](BATCH_INFERENCE.md) raised TensorRT throughput by about 15% for both models and pushed whole-call P95 from 11–12 ms to 37–40 ms. [Repeating an embedding](PADDING.md) preserved every candidate in the tested TensorRT plans, but mixed ONNX could still break a tie.
 

@@ -36,6 +36,8 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 
 ## Open experiments
 
+The [roadmap](ROADMAP.md) sets priorities and evidence requirements. The next study pairs prediction changes with the cost of batching on COCO val2017.
+
 | Question | Next controlled comparison |
 |---|---|
 | Does the batch choice transfer to an L4? | Reuse the [T4 inputs](results/study.sha256), rebuild plans on each card, and repeat the [paired size sweep](BATCH_INFERENCE.md) with the same timing boundaries and accuracy checks. |
