@@ -31,7 +31,7 @@ Switching to the separate mask engine also changed results in TensorRT. Even at 
 
 ## A tie changes the winner
 
-On COCO image 294 with the person prompt, World in mixed ONNX precision returned the same 14 candidate IDs for exact K and repeat. Only one box survived in each case. In the [per-image data](results/padding/images.csv), this contributes a changed final ID, zero count difference and one geometric match.
+On COCO image 294 with only the person prompt (K=1), World in mixed ONNX precision returned the same 14 candidate IDs for exact K and repeat. Only one box survived in each case. In the [per-image data](results/padding/images.csv), this contributes a changed final ID, zero count difference and one geometric match.
 
 | Input | Score at 32850 | Score at 32851 | Location kept |
 |---|---:|---:|---:|
@@ -41,15 +41,48 @@ On COCO image 294 with the person prompt, World in mixed ONNX precision returned
 
 The filter restores location order, so stable NMS favors 32850 in a tie. The two winning boxes overlap at IoU 0.9816. Masking changes which rows can win an attention maximum. It still leaves the graph computing 80 rows. The result gives no basis for attributing the small score difference to a particular kernel.
 
-To inspect these scores after running the study, start in `.work/open` and run
+### Ties with five active prompts
 
-```python
+At K=5, two more World mixed ONNX ties broke between **person** candidates. For each image the candidate IDs were unchanged. The earlier location won the tie at exact K. With repeat its score fell and the later location won. The last column compares the two winners in input coordinates. Neither example involves a change of class or isolates the effect of unmasking zeros.
+
+| Image | Candidates → kept on each side | Location kept, exact → repeat | Both scores at exact K | Repeat scores in location order | Winner IoU |
+|---|---:|---|---:|---|---:|
+| 315 | 62 → 7 | 32931 → 32971 | 0.4921875 | 0.490234375, 0.4921875 | 0.9872 |
+| 589 | 11 → 1 | 32906 → 32907 | 0.916015625 | 0.91552734375, 0.916015625 | 0.9949 |
+
+To inspect all three examples, run from the repository root with `ARCHIVES` pointing to the local candidate directory. The original files had these SHA-256 digests.
+
+```text
+01b77bc4b26fb20f4b1473ef430279f7b8a16076fc4e8d0bfe081bc1a0b8e1a0  padding-world-ort16-1.npz
+f5b1df9a3318064faff51b7476e7cf69d99e7231c929aee102eed9c8237ac46b  padding-world-ort16-5.npz
+```
+
+```sh
+PYTHONPATH=model/native python3 - <<'PY'
+import os
+from pathlib import Path
 import numpy as np
+from postprocess import corners, nms
 
-with np.load("padding-world-ort16-1.npz") as archive:
-    for case in ("exact", "repeat", "mask"):
-        rows = archive[f"{case}-000000000294"]
-        print(case, rows[np.isin(rows[:, 0], [32850, 32851])])
+archives = Path(os.environ.get("ARCHIVES", ".work/open"))
+for active, image, locations in [(1, 294, [32850, 32851]), (5, 315, [32931, 32971]), (5, 589, [32906, 32907])]:
+    with np.load(archives / f"padding-world-ort16-{active}.npz") as archive:
+        winners = []
+        reference = archive[f"exact-{image:012d}"]
+        for case in ("exact", "repeat", "mask"):
+            rows = archive[f"{case}-{image:012d}"]
+            kept = nms(rows)
+            winner = kept[np.isin(kept[:, 0], locations)]
+            scores = rows[np.isin(rows[:, 0], locations), :3]
+            print(image, case, len(rows), len(kept), scores.tolist(), winner[:, 0])
+            if case in ("exact", "repeat"):
+                np.testing.assert_array_equal(rows[:, :2], reference[:, :2])
+                assert len(winner) == 1 and len(scores) == 2
+                winners.append(winner)
+        boxes = corners(np.vstack(winners)).astype(float)
+        overlap = np.maximum(0, boxes[:, 2:].min(axis=0) - boxes[:, :2].max(axis=0)).prod()
+        print("winner IoU", overlap / ((boxes[:, 2:] - boxes[:, :2]).prod(axis=1).sum() - overlap))
+PY
 ```
 
 ## Controlled comparisons
