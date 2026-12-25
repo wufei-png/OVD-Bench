@@ -20,6 +20,8 @@ Keep **predicting harmful changes** optional. First use v1.16 to see whether eno
 
 ## v1.16 on COCO val2017
 
+The [paired experiment protocol](V1_16_PROTOCOL.md) specifies the approved full matrix, replay checks, timing schedule, uncertainty and resource estimates.
+
 **Research question.** At fixed text width, how often and by how much does admitting unused rows into attention change which objects are detected? Under which vocabulary and threshold settings, and through which steps? In the [COCO128 replay](GT_MATCHES.md#two-thresholds-one-person), the same person gained a match under one pair of score and IoU thresholds and lost it under another. Estimate losses and gains separately on val2017. Use mixed precision and batching to measure instability with unchanged text.
 
 **Engineering question.** With 80 shared prompts on a T4, which of B=1, 2 and 4 gives the highest measured throughput within each latency, memory and quality budget? The [historical YOLOE timings](results/batch/latency.csv) put B=2 at 107.85 images/s and 20.01 ms P95, between B=1 at 98.88 and 11.13 ms and B=4 at 113.71 and 37.45 ms. This middle choice matters when B=4 exceeds the budget.

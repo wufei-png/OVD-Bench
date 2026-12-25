@@ -9,7 +9,7 @@ from backends import upload
 
 
 class Runtime:
-    def __init__(self, path, image):
+    def __init__(self, path, image, *, provider_options=None, profile=None):
         self.image = image
         self.path = Path(path)
         self.trt = self.path.suffix == ".plan"
@@ -22,6 +22,8 @@ class Runtime:
             if self.engine is None:
                 raise RuntimeError("Failed to deserialize engine")
             self.context = self.engine.create_execution_context()
+            if self.context is None:
+                raise RuntimeError("Failed to create TensorRT execution context")
             self.has_text = self.engine.num_io_tensors >= 3
             self.has_mask = self.engine.num_io_tensors == 4
             self.cuda = c.CDLL("libcudart.so.12")
@@ -31,11 +33,14 @@ class Runtime:
         else:
             opts = ort.SessionOptions()
             opts.intra_op_num_threads = 4
+            if profile:
+                opts.enable_profiling = True
+                opts.profile_file_prefix = str(profile)
             self.session = ort.InferenceSession(
                 str(path),
                 opts,
                 providers=[
-                    ("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC"})
+                    ("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC", **(provider_options or {})})
                 ],
             )
             if self.session.get_providers()[0] != "CUDAExecutionProvider":
