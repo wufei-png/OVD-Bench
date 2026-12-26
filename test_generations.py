@@ -1,0 +1,121 @@
+"""CPU fixtures for the two YOLOE output contracts."""
+
+import unittest
+from unittest.mock import Mock, patch
+
+import numpy as np
+
+from check_generations import compare, inspect_pair, remap, selection
+from generation_run import CASES, TAGS, schedule, verify_bound, verify_records
+from open_runtime import Runtime, ranked_rows
+
+
+def fixture():
+    dense = np.zeros((9, 33600), np.float32)
+    dense[:4, :301] = np.arange(301) + np.array([[1], [2], [9], [14]])
+    dense[4, :301] = np.linspace(0.8, 0.0002, 301)
+    dense[5, 0] = 0.9
+    dense[4, 298:301] = [0.0005, 0.0005, 0.0004]
+    anchors = np.r_[0, :299]
+    labels = np.zeros(300, int)
+    labels[0] = 1
+    rows = np.column_stack((dense[:4, anchors].T, dense[4 + labels, anchors], labels))
+    return dense, rows.astype(np.float32)[None]
+
+
+class GenerationTest(unittest.TestCase):
+    def test_numeric_failure_still_checks_decisions(self):
+        dense = np.zeros((5, 33600), np.float32)
+        dense[:4, 0] = [5, 5, 3, 3]
+        dense[4, 0] = 0.2
+        changed = dense.copy()
+        changed[0, 0] += 0.1
+        stats = inspect_pair((dense, None), (changed, None))
+        self.assertEqual(stats["failures"], ["numeric"])
+        changed[4, 0] = 0.14
+        stats = inspect_pair((dense, None), (changed, None))
+        self.assertEqual(stats["failures"], ["numeric", "decision_0.15"])
+        self.assertEqual(stats["decisions"]["0.15"]["lost"], [(0, 0)])
+        self.assertEqual(stats["decisions"]["0.001"]["counts"], [1, 1])
+        with self.assertRaises(ValueError):
+            compare((dense, None), (changed, None))
+
+    def test_binding_and_schedule(self):
+        raw = fixture()[1]
+        rows = ranked_rows(raw, 5)
+        verify_bound("yoloe26", raw, rows)
+        with self.assertRaises(AssertionError):
+            verify_bound("yoloe26", raw, rows[1:])
+        order = list(schedule())
+        self.assertEqual(len(set(order)), 500)
+        for index in range(250):
+            self.assertNotEqual(order[index][2], order[index + 250][2])
+        records = [
+            dict(tag=tag, image=10, case=name, failures=[])
+            for tag in TAGS
+            for name in CASES
+        ]
+        self.assertFalse(verify_records(records, [{"id": 10}]))
+        records[0]["failures"].append("numeric")
+        self.assertEqual(verify_records(records, [{"id": 10}])["numeric"], 1)
+        with self.assertRaises(ValueError):
+            verify_records(records[:-1], [{"id": 10}])
+
+    def test_multilabel_rank_and_inverse(self):
+        dense, raw = fixture()
+        keys, ties = selection(dense, raw)
+        self.assertEqual(ties, 2)
+        self.assertIn((0, 0), keys)
+        self.assertIn((0, 1), keys)
+        rows = ranked_rows(raw, 5, 0.8)
+        np.testing.assert_array_equal(rows[:, [0, 1]], [[0, 1], [1, 0]])
+        np.testing.assert_array_equal(rows[:, 3:], [[5, 8, 8, 12]] * 2)
+        compare((dense, raw), remap(*remap(dense, raw)))
+
+    def test_boundary_and_bad_ids(self):
+        dense, raw = fixture()
+        swapped = raw.copy()
+        swapped[0, -1, :4] = dense[:4, 299]
+        stats = compare((dense, raw), (dense, swapped))
+        self.assertEqual(stats["cap_swaps"], 1)
+        for value in (0, 1.5, -1, 5, np.nan):
+            broken = raw.copy()
+            broken[0, 0, 5] = value
+            with self.assertRaises(ValueError):
+                selection(dense, broken)
+        with self.assertRaises(ValueError):
+            ranked_rows(raw[:, :299], 5)
+        with self.assertRaises(ValueError):
+            ranked_rows(raw[:, ::-1], 5)
+
+    def test_ranked_dispatch(self):
+        runtime = Runtime.__new__(Runtime)
+        runtime.ranked, runtime.trt, runtime.active = True, False, 5
+        runtime.has_mask = False
+        runtime.io, runtime.session, runtime.output = Mock(), Mock(), Mock()
+        runtime.output.numpy.return_value = fixture()[1]
+        runtime.image = Mock()
+        runtime.image.shape.return_value = (1, 3, 1280, 1280)
+        with self.assertRaises(ValueError):
+            runtime.bind(np.zeros((1, 5, 512), np.float32), 80)
+        with patch("postprocess.nms", side_effect=AssertionError):
+            rows = runtime.final(None)
+        self.assertGreater(len(rows), 2)
+        runtime.io.synchronize_outputs.assert_called_once()
+        runtime.ranked = False
+        workspace = Mock()
+        workspace.select.return_value = rows
+        self.assertLess(len(runtime.final(workspace)), len(rows))
+
+    def test_static_ranked_rejected(self):
+        session = Mock()
+        session.get_providers.return_value = ["CUDAExecutionProvider"]
+        session.get_outputs.return_value = [Mock(shape=[1, 300, 6])]
+        session.get_inputs.return_value = [Mock(shape=[1, 3, 1280, 1280])]
+        with patch("open_runtime.ort.InferenceSession", return_value=session):
+            with self.assertRaisesRegex(ValueError, "dynamic text"):
+                Runtime("static.onnx", None)
+
+
+if __name__ == "__main__":
+    unittest.main()

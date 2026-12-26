@@ -15,6 +15,10 @@ FILES = {
         "mobileclip_blt.ts",
         "a67804d1b0f07b8b9a20c1761ec0847f34660f5fa338ec70e8f3fce68ed95e54",
     ),
+    "yoloe26": (
+        "mobileclip2_b.ts",
+        "35d7f213e4d75f38514e4656ad3cb91158bd33e3805d8ac349f23b186f66982f",
+    ),
 }
 COUNTS = (1, 5, 20, 40, 80)
 
@@ -107,7 +111,7 @@ if __name__ == "__main__":
     from vocabulary import COCO
     from time import perf_counter
 
-    for tag in FILES:
+    for tag in ("world", "yoloe"):
         encoder = Vocabulary(tag)
         for label, names in [
             ("first", COCO[:5]),
