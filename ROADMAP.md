@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**v1.16 is in design.** The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements. The milestones here are proposals.
+**[v1.16 is complete](PAIRED.md).** The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements. Later milestones remain proposals.
 
 ## Long-term questions
 
@@ -16,7 +16,7 @@ The tracks meet in a deployment decision. Research supplies failure cases and te
 
 The [YOLO-World authors](https://github.com/AILab-CVC/YOLO-World/blob/master/docs/update_20250123.md) discuss space padding during training, text-to-image fusion and masking the classification loss. Our [fixed-width intervention](PADDING.md#controlled-comparisons) instead changes which rows enter four attention maxima during inference. An encoded space, an all-zero vector and a masked attention logit have distinct effects. The [earlier ablation](ATTENTION.md) already tests the maximum operation.
 
-Keep **predicting harmful changes** optional. First use v1.16 to see whether enough losses remain to justify a selective intervention over binding the true vocabulary size, always repeating or always masking. An attention winning margin would need to improve on distance to the score cutoff, the top-two class gap where defined and proximity to an NMS decision. Require features available without a reference pass at deployment, a net benefit after extraction and intervention costs, and validation on held-out prompt sets and another implementation. Keep the publication claim open.
+Keep **predicting harmful changes** optional. In v1.16 the fixed-graph repeat control preserved all observed matches, leaving no demonstrated advantage for a selective policy in that setting. An attention winning margin would need to improve on distance to the score cutoff, the top-two class gap where defined and proximity to an NMS decision. Require features available without a reference pass at deployment, a net benefit after extraction and intervention costs, and validation on held-out prompt sets and another implementation. Keep the publication claim open.
 
 ## v1.16 on COCO val2017
 
@@ -26,7 +26,7 @@ The [paired experiment protocol](V1_16_PROTOCOL.md) specifies the approved full 
 
 **Engineering question.** With 80 shared prompts on a T4, which of B=1, 2 and 4 gives the highest measured throughput within each latency, memory and quality budget? The [historical YOLOE timings](results/batch/latency.csv) put B=2 at 107.85 images/s and 20.01 ms P95, between B=1 at 98.88 and 11.13 ms and B=4 at 113.71 and 37.45 ms. This middle choice matters when B=4 exceeds the budget.
 
-### Proposed scope and cost
+### Completed scope
 
 Pair all 5,000 images by ID within each comparison. Start with YOLOE-v8s (detection branch) and YOLOv8s-worldv2, the [input hashes](results/study.sha256) and [study environment](REPRODUCE.md#padding-and-batch-study-environment). Keep 1280 × 1280 preprocessing, category mapping and active embeddings fixed. K counts active prompts, W counts text rows and B counts images per call. Only the first K rows compete for a label.
 
@@ -39,11 +39,9 @@ Pair all 5,000 images by ID within each comparison. Start with YOLOE-v8s (detect
 | Deployment | K=W=80, both models, B=1/2/4 within one TensorRT batch plan per model. | 6 |
 | Numerical controls | K=W=80, both models, B=1/4 within each ORT FP32 and mixed batch graph. | 8 |
 
-The proposal totals **50 configurations and 250,000 image evaluations** (222,500 detector calls) before timing repeats, checks or any extra low-cutoff pass. The secondary intervention adds 15,000 B=1 calls. It tests the same mechanism with several active labels. Changing K also changes the active words and number of unused rows, so compare treatments within each K. If resources are tight, move all 15 K=5 configurations to the same prespecified diagnostic sample. This leaves 35 full configurations and limits the full-set padding claim to `person`.
+The full pass covered **50 configurations and 250,000 image evaluations** (222,500 detector calls) before timing repeats and checks. All 15 K=5 configurations used all images. Changing K also changes the active words and number of unused rows, so compare treatments within each K.
 
-TensorRT B=2 accounts for 10,000 image evaluations and needs no additional profile. At the old T4 rates this is about 98 seconds through CPU NMS, excluding preparation, upload, validation and scoring. Budget candidate storage, CPU replay, matching and resampling separately.
-
-Keep B=8, a second GPU and broader vocabulary sweeps optional. Use a small prespecified sample to check same-plan repeatability, K=W=80 no-op fills, batch position and neighbors. The [exporter](model/native/vocab_export.py) varies either K or B. The dynamic vocabulary graph and batch graph need separate B=1 references. These runs cannot identify a padding-by-batch interaction or the cost of serving different vocabularies in one batch.
+The run excluded B=8, a second GPU and broader vocabulary sweeps. D64 covered same-plan repeatability, K=W=80 no-op fills, batch position and neighbors. The [exporter](model/native/vocab_export.py) varies either K or B. The dynamic vocabulary graph and batch graph need separate B=1 references. These runs cannot identify a padding-by-batch interaction or the cost of serving different vocabularies in one batch.
 
 ### What would count as evidence?
 

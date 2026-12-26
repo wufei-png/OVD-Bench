@@ -33,10 +33,11 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 | Main · Does repeat padding work at lower precision? | [Attention control](PADDING.md) · [per-image comparisons](results/padding/images.csv) · [summary](results/padding/agreement.csv) | `make open-padding-precision`. Repeat preserved every candidate record in this TensorRT build. Mixed ONNX changed some final IDs. |
 | Main · How many images per call? | [Study](BATCH_INFERENCE.md) · [5,760 calls](results/batch/calls.csv) · [agreement](results/batch/agreement.csv) · [AP](results/batch/ap.csv) | `make open-batch`. TensorRT B=4 improved throughput by about 15% on both models. B=1 had the lowest P95. |
 | Main · v1.15 · Does a rebuild change detections? | [Study](REBUILDS.md) · [18 builds](results/rebuilds/builds.csv) · [111 pair comparisons](results/rebuilds/agreement.csv) · [latency](results/rebuilds/latency.csv) · [AP](results/rebuilds/ap.csv) | `make open-rebuilds`. Rebuilds can change final IDs at fixed settings. At K=80, opt80 won all nine build pairs per model on latency. |
+| Main · v1.16 · Which matches change on val2017? | [Paired study](PAIRED.md) · [GT](results/paired/counts.csv) · [AP](results/paired/ap.csv) · [T4](results/paired/budgets.csv) | [Protocol](V1_16_PROTOCOL.md). Admitting zero rows lost 51 person matches and gained 45. All three batch sizes preserved final records within each TensorRT plan. |
 
 ## Open experiments
 
-The [roadmap](ROADMAP.md) sets priorities and evidence requirements. The next study pairs prediction changes with the cost of batching on COCO val2017.
+The [roadmap](ROADMAP.md) sets priorities and evidence requirements for later milestones.
 
 | Question | Next controlled comparison |
 |---|---|

@@ -1,0 +1,10 @@
+group,cuda,cpu
+A1-world-ort32,249,0
+B80-world-ort16,361,110
+B80-world-ort32,331,110
+B80-yoloe-ort16,312,77
+B80-yoloe-ort32,282,77
+V1-world-ort16,256,17
+V1-world-ort32,252,17
+V1-yoloe-ort16,211,7
+V1-yoloe-ort32,205,7

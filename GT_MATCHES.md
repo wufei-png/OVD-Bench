@@ -1,6 +1,6 @@
 # Which annotated objects changed?
 
-This is a CPU reanalysis of the [T4 batch](BATCH_INFERENCE.md) and [padding](PADDING.md) archives from `01fb22e`. It uses COCO128 for study design. The [val2017 comparisons](ROADMAP.md) remain open.
+This is a CPU reanalysis of the [T4 batch](BATCH_INFERENCE.md) and [padding](PADDING.md) archives from `01fb22e`. It uses COCO128 for study design. The [val2017 study](PAIRED.md) measures the same intervention on 5,000 images.
 
 ## A small AP increase can hide a lost match
 

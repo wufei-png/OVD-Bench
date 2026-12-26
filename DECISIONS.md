@@ -87,12 +87,16 @@ make open-rebuilds
 
 ## 4. Check what changed before shipping
 
+Track previously matched annotations and newly matched ones separately. On [val2017](PAIRED.md), admitting zero rows lost 51 person matches despite a net decrease of only six. A stable final ID set can still hide a change in GT overlap.
+
 1. Fix preprocessing, class mapping and order. Test ties, empty and full outputs, the score boundary, and original image coordinates. Compare candidate IDs and scores before NMS.
 2. Apply the same class-aware NMS at IoU 0.45. Match boxes one-to-one by class at IoU ≥ 0.50. Inspect unmatched boxes, neighboring winners and near-threshold decisions. [Images 42 and 165](SPATIAL.md) show why counts and IDs answer different questions.
 3. Evaluate labeled data with the intended vocabulary and cutoff. Check important classes separately. COCO128 has only 126 matching label files. Agreement with FP32 is not ground truth.
 4. Record the graph, text and plan hashes alongside the profile and environment. Keep the validated plan locally for rollback. Repeat the checks after any rebuild. On the [T4 rebuild study](REBUILDS.md), World opt5 rebuilds changed final IDs on 27–34 images at K=80. Test opt80 for workloads dominated by 80 prompts. It reduced latency in all nine cross-profile pairs for each model at K=80. At K=5 it lost all nine YOLOE pairs.
 
 ## 5. Measure concurrency and stream capacity
+
+For offline work, check the [val2017 batch budgets](PAIRED.md#t4-batching) first. Both TensorRT plans preserved detections across sizes. B=2 provides a measured middle choice when B=4 exceeds a whole-call latency or memory budget.
 
 Before comparing worker pools, replay the same predictions through [single-image and batched selection](BATCH.md). Then check the complete detector on the same inputs. A change in batch composition can affect inference even if the filter agrees exactly.
 

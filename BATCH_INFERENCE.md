@@ -1,5 +1,7 @@
 # One detector call for multiple images
 
+For 5,000 val2017 images, paired uncertainty and isolated memory measurements, see the [v1.16 comparison](PAIRED.md#t4-batching). The timings here use the earlier COCO128 workload.
+
 **Start with B=4 for throughput on these TensorRT plans.** Relative to B=1 it delivered 15.4% more images per second for World and 15.0% more for YOLOE. The cost was a whole-call P95 of 39.95 and 37.45 ms, before any queueing. B=1 had the lowest latency on every backend.
 
 ![Throughput and whole-call P95 for each model, backend and batch size](results/batch/batch.png)

@@ -1,0 +1,11 @@
+reference,variant,delta,low,high,valid,classes,changed_support
+A1-world-ort32-mask,A1-world-ort32-zero_control,-0.021453070727091017,-0.2277055918280487,0.04618515289655988,2000,1,0
+A1-world-ort32-mask,A1-world-ort32-repeat_control,0.0,0.0,0.0,2000,1,0
+A5-world-ort32-mask,A5-world-ort32-zero_control,-0.037452232472510616,-0.111625787424399,0.04833160329291811,2000,5,0
+A5-world-ort32-mask,A5-world-ort32-repeat_control,0.0,0.0,0.0,2000,5,0
+B80-world-trt16-1,B80-world-trt16-2,0.0,0.0,0.0,2000,80,2
+B80-world-trt16-1,B80-world-trt16-4,0.0,0.0,0.0,2000,80,2
+B80-world-trt16-2,B80-world-trt16-4,0.0,0.0,0.0,2000,80,2
+B80-yoloe-trt16-1,B80-yoloe-trt16-2,0.0,0.0,0.0,2000,80,2
+B80-yoloe-trt16-1,B80-yoloe-trt16-4,0.0,0.0,0.0,2000,80,2
+B80-yoloe-trt16-2,B80-yoloe-trt16-4,0.0,0.0,0.0,2000,80,2

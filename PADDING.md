@@ -1,5 +1,7 @@
 # Does padding preserve detections in mixed precision?
 
+The [val2017 follow-up](PAIRED.md) separates fixed-graph controls from width changes and traces both lost and gained matches.
+
 **Bind the true K when possible.** If World needs 80 slots, repeating an active embedding was much closer to exact K than adding zeros. It preserved every candidate record in this TensorRT build. In mixed ONNX precision, both models produced small changes that could alter the winner after NMS.
 
 ## Results on one T4
