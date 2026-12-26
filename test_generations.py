@@ -1,12 +1,16 @@
 """CPU fixtures for the two YOLOE output contracts."""
 
+import csv
+import json
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import numpy as np
 
 from check_generations import compare, inspect_pair, remap, selection
 from generation_run import CASES, TAGS, schedule, verify_bound, verify_records
+from generation_review import public_row, summarize
 from open_runtime import Runtime, ranked_rows
 
 
@@ -24,6 +28,56 @@ def fixture():
 
 
 class GenerationTest(unittest.TestCase):
+    def test_d64_evidence(self):
+        root = Path(__file__).parent / "results" / "generations"
+        summary = json.loads((root / "summary.json").read_text())
+        with (root / "cases.csv").open() as source:
+            cases = list(csv.DictReader(source))
+        with (root / "binding.csv").open() as source:
+            bound = list(csv.DictReader(source))
+        with (root / "locations.csv").open() as source:
+            locations = list(csv.DictReader(source))
+        keys = {(row["tag"], row["image"], row["case"]): row for row in cases}
+        self.assertEqual(len(keys), len(cases))
+        self.assertEqual(len(keys), 768)
+        images = {row["image"] for row in cases}
+        self.assertEqual(len(images), 64)
+        for tag in TAGS:
+            for image in images:
+                five = keys[tag, image, "five"]
+                self.assertEqual(five["output"], keys[tag, image, "restore"]["output"])
+                self.assertNotEqual(five["output"], keys[tag, image, "edit"]["output"])
+            rows = [row for row in cases if row["tag"] == tag]
+            for key, limit in (("box", 0.05), ("score", 1e-4)):
+                values = [float(row[key]) for row in rows]
+                self.assertEqual(max(values), summary[tag][key]["maximum"])
+                self.assertEqual(
+                    sum(value > limit for value in values), summary[tag][key]["failed"]
+                )
+        for row in cases:
+            self.assertEqual(
+                row["failures"], "numeric" if float(row["box"]) > 0.05 else ""
+            )
+            for cutoff in ("0.15", "0.001"):
+                self.assertEqual(row["native_" + cutoff], row["exported_" + cutoff])
+                self.assertFalse(row["lost_" + cutoff] or row["gained_" + cutoff])
+        self.assertEqual(len(bound), 128)
+        self.assertEqual(len({(row["tag"], row["image"]) for row in bound}), 128)
+        for row in bound:
+            case = keys[row["tag"], row["image"], "all"]
+            self.assertEqual(
+                (row["output"], row["count"]), (case["output"], case["exported_0.15"])
+            )
+        self.assertEqual(
+            {row["image"] for row in locations},
+            {row["image"] for row in cases if row["failures"]},
+        )
+        self.assertEqual(sum(int(row["anchors"]) for row in locations), 30)
+        for row in locations:
+            self.assertLess(
+                max(float(row[key]) for key in ("native_peak", "exported_peak")), 0.001
+            )
+
     def test_numeric_failure_still_checks_decisions(self):
         dense = np.zeros((5, 33600), np.float32)
         dense[:4, 0] = [5, 5, 3, 3]
@@ -37,6 +91,12 @@ class GenerationTest(unittest.TestCase):
         self.assertEqual(stats["failures"], ["numeric", "decision_0.15"])
         self.assertEqual(stats["decisions"]["0.15"]["lost"], [(0, 0)])
         self.assertEqual(stats["decisions"]["0.001"]["counts"], [1, 1])
+        record = dict(stats, tag="yoloe", image=22, case="one", output="example")
+        self.assertEqual(public_row(record)["lost_0.15"], "0/0")
+        summary = summarize([record])
+        self.assertEqual(summary["0.15"]["numeric_and_changed"], 1)
+        self.assertEqual(summary["0.001"]["numeric_and_changed"], 0)
+        self.assertEqual(summary["box"]["failed_images"], 1)
         with self.assertRaises(ValueError):
             compare((dense, None), (changed, None))
 
