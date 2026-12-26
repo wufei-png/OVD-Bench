@@ -8,35 +8,49 @@ from onnx import TensorProto, helper
 
 from attention import BLOCKS, inputs
 from attention_boxes import match
-from mask_export import add_mask
+from mask_export import SUBSETS, add_mask, block_masks
 
 
 class AttentionTests(unittest.TestCase):
-    def test_shared_mask(self):
+    def graph(self):
         def tensor(name, shape):
             return helper.make_tensor_value_info(name, TensorProto.FLOAT, shape)
 
-        nodes = [
-            helper.make_node(
-                "ReduceMax",
-                ["scores"],
-                [str(block)],
-                axes=[-1],
-                name=f"/model.{block}/attn/ReduceMax",
+        nodes = []
+        for block in BLOCKS:
+            base = f"/model.{block}/attn/"
+            nodes.append(
+                helper.make_node(
+                    "Einsum",
+                    ["scores"],
+                    [base + "logits"],
+                    equation="abcde->abcde",
+                    name=base + "Einsum",
+                )
             )
-            for block in BLOCKS
-        ]
+            nodes.append(
+                helper.make_node(
+                    "ReduceMax",
+                    [base + "logits"],
+                    [str(block)],
+                    axes=[-1],
+                    name=base + "ReduceMax",
+                )
+            )
         graph = helper.make_graph(
             nodes,
             "attention",
             [tensor("text", [1, "classes", 512]), tensor("scores", [1, 1, 1, 1, 80])],
             [tensor(str(block), [1] * 5) for block in BLOCKS],
         )
-        model = helper.make_model(
+        return helper.make_model(
             graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9
         )
+
+    def test_shared_mask(self):
         net = ort.InferenceSession(
-            add_mask(model).SerializeToString(), providers=["CPUExecutionProvider"]
+            add_mask(self.graph()).SerializeToString(),
+            providers=["CPUExecutionProvider"],
         )
         self.assertEqual(net.get_inputs()[0].shape, [1, 80, 512])
         scores = np.arange(-80, 0, dtype=np.float32).reshape(1, 1, 1, 1, 80)
@@ -48,6 +62,52 @@ class AttentionTests(unittest.TestCase):
             )
             maxima = net.run(None, feed)
             self.assertEqual([value.item() for value in maxima], [count - 81] * 4)
+
+    def test_independent_masks(self):
+        net = ort.InferenceSession(
+            add_mask(self.graph(), independent=True).SerializeToString(),
+            providers=["CPUExecutionProvider"],
+        )
+        self.assertEqual(
+            [value.name for value in net.get_inputs()[2:]],
+            ["keep_12", "keep_15", "keep_18", "keep_21"],
+        )
+        scores = np.arange(-80, 0, dtype=np.float32).reshape(1, 1, 1, 1, 80)
+        self.assertEqual(set(SUBSETS), {format(value, "04b") for value in range(16)})
+        for count in (1, 5, 80):
+            for subset in SUBSETS:
+                feed = block_masks(count, subset)
+                for block, bit in zip(BLOCKS, subset, strict=True):
+                    np.testing.assert_array_equal(
+                        feed[f"keep_{block}"].ravel(),
+                        (np.arange(80) < count) | (bit == "1"),
+                    )
+                maxima = net.run(
+                    None,
+                    dict(
+                        text=np.zeros((1, 80, 512), np.float32), scores=scores, **feed
+                    ),
+                )
+                self.assertEqual(
+                    [value.item() for value in maxima],
+                    [-1 if bit == "1" else count - 81 for bit in subset],
+                )
+
+    def test_invalid_controls(self):
+        for count, subset in ((0, "1111"), (81, "0000"), (5, "010"), (1, "1002")):
+            with self.assertRaises(ValueError):
+                block_masks(count, subset)
+        for change in ("name", "axis", "input"):
+            model = self.graph()
+            reduction = model.graph.node[1]
+            if change == "name":
+                reduction.name = "/model.13/attn/ReduceMax"
+            elif change == "axis":
+                reduction.attribute[0].ints[0] = 1
+            else:
+                reduction.input[0] = "scores"
+            with self.assertRaises(ValueError):
+                add_mask(model, independent=True)
 
     def test_interventions(self):
         text = np.ones((1, 80, 512), np.float32)
