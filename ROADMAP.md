@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**[v1.16 is complete](PAIRED.md).** Its [independent review](V1_16_REVIEW.md) motivates the [next two studies](#next-two-studies). The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements. Later milestones remain proposals.
+**[v1.18 is complete](INVARIANCE.md).** It follows the [v1.16 paired study](PAIRED.md) and its [independent review](V1_16_REVIEW.md). The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements.
 
 ## Long-term questions
 
@@ -64,7 +64,7 @@ YOLOE remains the primary model family. YOLO-World provides a text path where th
 | Priority | Study | Controlled test and completion criterion |
 |---|---|---|
 | P0 | v1.17 · YOLOE-26 | Check the native and exported detection outputs, prompt replacement, class mapping and end-to-end output contract. Establish a paired quality and latency baseline against YOLOE-v8s, documenting any unsupported runtime vocabulary changes. |
-| P0 | v1.18 · Vocabulary sensitivity | Check whether the encoder maps an empty string and a space to the same embedding. Separate those from zero, repeat and mask. Test a mitigation against exact K on held-out prompts. Study changes to active order, size and distractors separately, with seeds and label remapping. Report failures and cost. |
+| Complete | [v1.18 · Padding invariance](INVARIANCE.md) | Repeat and unnormalized mean preserved active bytes on 5,000 images at fixed width. Changes to active order, size and distractors remain separate studies. |
 | P1 | v1.19 · Postprocessing | Compare end-to-end and conventional NMS paths where supported. Replay identical raw outputs to isolate GPU selection, contiguous or scattered copies and CPU work. Report bytes, time and the first stage of disagreement for each path. |
 | P1 | v1.20 · Hardware transfer | Repeat selected T4 pairs on L4 with device-specific builds. Measure whether batch rankings and agreement persist. Report within-device build variation, host differences and any reversal of the deployment decision. |
 | P1 | v1.21 · Model and profile choice | Vary the batch optimum at fixed min/max with repeated builds. Extend the [18 vocabulary builds](REBUILDS.md) to intermediate K, model sizes and prompt traces. Include memory and switching cost. Identify where rankings change or a single profile wins. |
@@ -73,7 +73,7 @@ YOLOE remains the primary model family. YOLO-World provides a text path where th
 
 ## Next two studies
 
-**One priority per track.** Establish the YOLOE-26 output contract for engineering. Test a falsifiable invariance prediction for research. Design and CPU fixture work can proceed in parallel. Freeze the shared manifest, sparse category mapping, matching code and timing boundaries once. Use separate adapters, run IDs, output trees and device windows. Both proposals require a separate decision before collection. Neither requires a TensorRT build.
+**One priority per track.** Establish the YOLOE-26 output contract for engineering. The World invariance study has completed independently. Keep separate adapters, run IDs, output trees and device windows. The YOLOE-26 proposal requires its own decision before collection.
 
 ### v1.17 · YOLOE-26 contract first
 
@@ -83,7 +83,7 @@ YOLOE remains the primary model family. YOLO-World provides a text path where th
 
 ### v1.18 · Separate block effects from fill effects
 
-The [approved protocol and CPU checks](V1_18_PROTOCOL.md) specify the endpoint bridge, attribution rules, prospective failure criteria and revised cost for probing every subset.
+**Completed December 26, 2026.** The [results](INVARIANCE.md) cover all four blocks and six vocabulary settings. The [approved protocol and CPU checks](V1_18_PROTOCOL.md) froze the following plan and revised the budget to probe every subset. The [measured cost](INVARIANCE.md#cost-and-replay) was 67 min 25 s on the T4 host.
 
 1. **Diagnostic on known cases.** Use a single World FP32 graph with independent `keep` inputs at 12/15/18/21. Require all-off and all-on spare rows to reproduce the archived A1 endpoints before linking an event. Check uninstrumented parity first. Run the 16 subsets on the union of D64 and the 133 images with any A1 change at score 0.15 and GT IoU 0.50 or 0.75. One image overlaps, giving **196 images and 3,136 calls**. For each object identify sufficient block sets, reversals and interactions. Compare a block toggle with upstream masks held fixed. A shift at a block with no local win can be inherited. This selected sample cannot estimate prevalence.
 2. **Prospective vocabulary check.** Freeze `person, chair, book, bottle, cup` (IDs 1, 62, 84, 44, 47). These add the four most frequent eligible categories outside the original five. The combination is new to this intervention. The images are reused. The [v1.16 scorer](model/native/val_score.py) assumes the first K COCO IDs. For this study, map channels through the ordered ID list before sorting categories for evaluation. Check 15,585 eligible GT and a label permutation fixture. Verify token IDs and embeddings for `""` and `" "` using an isolated encoder path because [prompt validation](model/native/prompts.py) strips whitespace. Keep the deployed input policy unchanged. Merge byte-identical controls.

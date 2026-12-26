@@ -21,9 +21,22 @@ from padding_study import (
     vocabulary_inputs,
 )
 from paired import ROOT
+from tools.invariance_report import public_identity
 
 
 class PaddingTests(unittest.TestCase):
+    def test_public_identity(self):
+        import json
+
+        public = json.loads((ROOT / "results/invariance/identity.json").read_text())
+        private = dict(public, device="Tesla T4, GPU-abcd, 570.133.07", host="private")
+        self.assertEqual(public_identity(private), public)
+        self.assertIn("GPU-abcd", private["device"])
+        with self.assertRaises(ValueError):
+            public_identity(dict(private, device="unrecognized"))
+        with self.assertRaises(ValueError):
+            public_identity(dict(private, sources={"extra": "GPU-abcd"}))
+
     def test_assignment(self):
         with (ROOT / "results/paired/images.csv").open() as source:
             images = [dict(id=int(row["image"])) for row in csv.DictReader(source)]

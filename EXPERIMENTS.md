@@ -35,6 +35,7 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 | Main · v1.15 · Does a rebuild change detections? | [Study](REBUILDS.md) · [18 builds](results/rebuilds/builds.csv) · [111 pair comparisons](results/rebuilds/agreement.csv) · [latency](results/rebuilds/latency.csv) · [AP](results/rebuilds/ap.csv) | `make open-rebuilds`. Rebuilds can change final IDs at fixed settings. At K=80, opt80 won all nine build pairs per model on latency. |
 | Main · v1.16 · Which matches change on val2017? | [Paired study](PAIRED.md) · [GT](results/paired/counts.csv) · [AP](results/paired/ap.csv) · [T4](results/paired/budgets.csv) | [Protocol](V1_16_PROTOCOL.md). Admitting zero rows lost 51 person matches and gained 45. All three batch sizes preserved final records within each TensorRT plan. |
 | Post hoc · [Which changes recur?](V1_16_REVIEW.md) | [Overlap](results/review/overlap.csv) · [Decoder](results/review/decoder.csv) · [Responses](results/review/responses.csv) | CPU replay of v1.16. At K=1 and 0.15 / 0.50, 60 of 96 changes recurred across three executions at fixed width. Swapping scores alone reproduced 93. |
+| Main · v1.18 · Which spare rows preserve detections? | [Study](INVARIANCE.md) · [Blocks](results/invariance/blocks.csv) · [Dense outputs](results/invariance/disagreements.csv) · [GT](results/invariance/counts.csv) | [Protocol](V1_18_PROTOCOL.md). Block 12 alone reproduced 79 of 96 primary changes. Repeat and unnormalized mean preserved every active bit on the new five-prompt test at fixed width. |
 
 ## Open experiments
 
