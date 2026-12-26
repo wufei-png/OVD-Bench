@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**[v1.16 is complete](PAIRED.md).** The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements. Later milestones remain proposals.
+**[v1.16 is complete](PAIRED.md).** Its [independent review](V1_16_REVIEW.md) motivates the [next two studies](#next-two-studies). The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements. Later milestones remain proposals.
 
 ## Long-term questions
 
@@ -70,6 +70,34 @@ YOLOE remains the primary model family. YOLO-World provides a text path where th
 | P1 | v1.21 · Model and profile choice | Vary the batch optimum at fixed min/max with repeated builds. Extend the [18 vocabulary builds](REBUILDS.md) to intermediate K, model sizes and prompt traces. Include memory and switching cost. Identify where rankings change or a single profile wins. |
 | P2 | v1.22 · External validation | Test a preregistered prediction on a different architecture such as Grounding DINO and a vocabulary beyond COCO80. Define prompts, label mapping and dataset coverage, for example on LVIS or ODinW. Compare boxes across architectures where location IDs have no shared meaning. |
 | P2 | v2.0 · Video capacity | Vary queue delay, batch formation and backpressure under controlled streams. Follow the [capacity checks](DECISIONS.md#5-measure-concurrency-and-stream-capacity) and report the highest sustained pass and next failure, including drops, queue growth, latency and prediction drift. |
+
+## Next two studies
+
+**One priority per track.** Establish the YOLOE-26 output contract for engineering. Test a falsifiable invariance prediction for research. Design and CPU fixture work can proceed in parallel. Freeze the shared manifest, sparse category mapping, matching code and timing boundaries once. Use separate adapters, run IDs, output trees and device windows. Both proposals require a separate decision before collection. Neither requires a TensorRT build.
+
+### v1.17 · YOLOE-26 contract first
+
+1. Start with the [text-prompted `yoloe-26s-seg.pt`](https://docs.ultralytics.com/models/yoloe/) and record the checkpoint, encoder, code and export digests. The [current exporter](model/native/vocab_export.py) accepts the v8 segmentation head by exact type. The [pinned upstream head](https://github.com/ultralytics/ultralytics/blob/v8.4.23/ultralytics/nn/modules/head.py) also has `YOLOESegment26`, one-to-one branches, top-k selection and text fusion. Give 26 its own adapter. Verify the loaded branch, prompt embedding stage, box convention, mask removal, score layout, cap and class assignment. A ranked end-to-end output must bypass the dense selector and second NMS.
+2. On D64, compare native FP32 with exported FP32 before and after selection. Try K=1/5/80, reverse the five prompts with inverse mapping, replace a word at fixed shape and restore the original in the same session. Require an effective replacement, repeatability on restoration, exact IDs after remapping away from ties, and numeric tolerances frozen before testing. Exclude spare channels before any top-k. Record ties and cap crossings separately. If the text input is fused or stale, stop the runtime-prompt claim. A verified fixed vocabulary can still qualify for a labeled static comparison.
+3. After parity, pair v8s and 26s on 5,000 images at B=1, 1280, K=80, T4 ORT FP32. Keep each validated decoder. Report per-GT loss/gain, FP and AP at 0.15 and the lowest comparable supported floor, documenting top-k truncation. Compare final detections by geometry across models. Alternate AB/BA over the same 125 blocks of 40, two rounds, with three warm-ups per model per block and round. Time synchronized inference through host-ready final detections, with upload excluded. Report bytes, P50/P95 and paired block intervals. Attribute differences to the whole configuration. Keep the matched decoder study in v1.19.
+
+### v1.18 · Separate block effects from fill effects
+
+1. **Diagnostic on known cases.** Use a single World FP32 graph with independent `keep` inputs at 12/15/18/21. Require all-off and all-on spare rows to reproduce the archived A1 endpoints before linking an event. Check uninstrumented parity first. Run the 16 subsets on the union of D64 and the 133 images with any A1 change at score 0.15 and GT IoU 0.50 or 0.75. One image overlaps, giving **196 images and 3,136 calls**. For each object identify sufficient block sets, reversals and interactions. Compare a block toggle with upstream masks held fixed. A shift at a block with no local win can be inherited. This selected sample cannot estimate prevalence.
+2. **Prospective vocabulary check.** Freeze `person, chair, book, bottle, cup` (IDs 1, 62, 84, 44, 47). These add the four most frequent eligible categories outside the original five. The combination is new to this intervention. The images are reused. The [v1.16 scorer](model/native/val_score.py) assumes the first K COCO IDs. For this study, map channels through the ordered ID list before sorting categories for evaluation. Check 15,585 eligible GT and a label permutation fixture. Verify token IDs and embeddings for `""` and `" "` using an isolated encoder path because [prompt validation](model/native/prompts.py) strips whitespace. Keep the deployed input policy unchanged. Merge byte-identical controls.
+3. On the full manifest use the original fixed W=80 mask graph with masked zeros, admitted zeros, repeat, unnormalized mean of active rows and one encoded blank. Include exact W=5 as a separate width reference. Test the [convex-hull prediction](V1_16_REVIEW.md#research-assessment) against masked winners, scores and boxes before inspecting GT. Freeze the first mismatch rule and numerical tolerances. Report both directions at 0.15 / 0.50, check 0.75, AP, FP and fill cost against repeat and exact K. Any active change challenges implementation-level invariance. Reproduce it at the first changed block before widening the matrix. Keep prompt order and distractor sweeps separate.
+
+### Planning costs
+
+These are staged estimates. Measure D64 before committing to a larger run. The original sealed triplets took 903 s for V1 YOLOE FP32 and 960 / 978 s for World A1 / A5. The [older YOLOE B=1 ORT FP32 mean](results/batch/latency.csv) was 40.26 ms per image through NMS. The new head and instrumentation can change these rates.
+
+| Proposal | Basis | T4 host | Separate CPU analysis | Scratch |
+|---|---|---:|---:|---:|
+| v1.17 | 10,000 quality + 20,000 timed + 1,500 warm-up calls. About 10 min quality and 14 min timed plus warm-up at v8s rates. | 0.5–1.25 h | 0.25–1 h | 10–16 GiB |
+| v1.18 diagnostic | 3,136 calls, about 3.4 min at A1 rates before instrumentation and parity checks | 0.15–0.4 h | 0.1–0.5 h | 3–6 GiB |
+| v1.18 vocabulary | Six settings × 5,000, about 33 min at A5 rates. A second distinct blank adds 5,000 calls, about 5.4 min and 3.3 GiB. | 0.7–1.3 h | 0.3–1 h | 25–35 GiB |
+
+Estimates assume one compact winner record per location or a smaller ranked output, streamed diagnostic summaries and staged inputs. They exclude implementation, native export, queueing and retries. Run the small diagnostic before the full vocabulary test. If the endpoint bridge fails, resolve the graph change first. A detector contract failure in v1.17 need not delay that diagnostic.
 
 ## When to work in parallel
 

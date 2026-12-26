@@ -1,6 +1,8 @@
 # Which objects change when unused text rows enter attention?
 
-**World lost 51 previously matched people and gained 45 on COCO val2017.** The net change of six hides two different sets of people. AP shifted by −0.021 points. Thirteen losses still had a score above the cutoff at the original winning location. A score-only check would miss them.
+**World lost 51 previously matched people and gained 45 on COCO val2017.** The net change of six hides two different sets of people. AP shifted by −0.021 points. Thirteen losses still had a score above the cutoff at the original winning location. Checking only that location against the cutoff would miss them.
+
+The [independent review and exploratory CPU replay](V1_16_REVIEW.md) examine cross-backend recurrence and swap scores and coordinates over the full set. This page reports the frozen study.
 
 This is the v1.16 [frozen experiment](V1_16_PROTOCOL.md), revision `8dd185a0d3e79868ef4cac059f9fdc8fdfc2c0df`, run `full-01`. The [identity](results/paired/identity.json) pins the binaries, plans, graphs, embeddings, manifest and code. All 50 settings used the same [5,000 images](results/paired/images.csv), including images without relevant labels. The earlier [COCO128 cases](GT_MATCHES.md) informed the design. This project has also used val2017 before.
 
@@ -50,7 +52,7 @@ Across the ten cells per intervention, K=1 had 45–60 losses and K=5 had 12–2
 
 The [strata](results/paired/strata.csv), [first examples](results/paired/examples.csv) and [first reversals](results/paired/reversals.csv) use manifest order and outcome selection. `stable` means changed ordered predictions with no loss or gain at 0.15 / 0.50. The reversal count is per contrast and repeats across strata. [All traces](results/paired/traces.csv) contain 6,666 transitions across overlapping comparisons and thresholds, including class changes and reassignments. Every transition reconciled with the GT ledger. See [stage totals](results/paired/stages.csv) and [suppression chains](results/paired/suppressors.csv). Suffixes 0 and 1 denote reference and variant. Chains alternate sides while the suppressor is itself suppressed, stopping on a repeated link or return to the original location. Missing runner-up information outside D64 is unknown.
 
-At the lower score floor of 0.001, K=1 AP was 47.943 → 47.868. On D256 lowering the floor again to 0.0001 added matches in every setting across the ten IoUs. AP rose by 0.025–0.057 points and AR100 by 0.477–2.943. The [floor check](results/paired/floor.csv) reports changes and additional matches by IoU. Detection counts and clipped boxes appear under `scope=floor` in the AP table. Both full-set floors remain truncated.
+At the lower score floor of 0.001, K=1 AP was 47.943 → 47.868. On D256 lowering the floor again to 0.0001 added matches in every setting at GT IoUs 0.50 through 0.75. At 0.95 no setting added a match. AP rose by 0.025–0.057 points and AR100 by 0.477–2.943. The [floor check](results/paired/floor.csv) reports changes and additional matches by IoU. Detection counts and clipped boxes appear under `scope=floor` in the AP table. Both full-set floors remain truncated.
 
 ## Repeating a row
 
@@ -62,7 +64,7 @@ At fixed width, repeating row zero and admitting all rows reproduced the masked 
 | K=1 | 259,576 | 576 | 137,268 | 149,335 |
 | K=5 | 154,570 | 0 | 90,033 | 116,910 |
 
-At K=5 block 15 had no strict wins, yet maximum absolute gate and feature shifts reached 0.05585 and 0.9586. Earlier blocks can change its input. Repeat had zero measured gate and feature shifts. All 96 [instrumented runs](results/paired/probe.csv) reproduced the original outputs. On D64 the only K=1 baseline-to-zero GT change at IoU 0.50 was a gain reproduced by swapping scores alone. No such K=5 changes occurred on D64. The [hybrids](results/paired/hybrids.csv) encode reference, variant scores only, variant boxes only and variant in that order. These decoder diagnostics cannot attribute the remaining full-set changes.
+At K=5 block 15 had no strict wins, yet maximum absolute gate and feature shifts reached 0.05585 and 0.9586. Earlier blocks can change its input. Repeat had zero measured gate and feature shifts. All 96 [instrumented runs](results/paired/probe.csv) reproduced the original outputs. On D64 the only K=1 baseline-to-zero GT change at IoU 0.50 was a gain reproduced by swapping scores alone. No such K=5 changes occurred on D64. The [hybrids](results/paired/hybrids.csv) encode reference, variant scores only, variant boxes only and variant in that order. D64 alone cannot attribute the remaining full-set changes.
 
 **Changing width is a separate intervention.** When W grows from K to 80, runtime choices can also change. The following entries show images with changed final IDs and counts of lost / gained annotations relative to exact width at 0.15 / 0.50.
 

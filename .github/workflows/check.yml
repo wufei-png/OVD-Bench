@@ -13,5 +13,11 @@ jobs:
       - run: pip install numpy==1.26.4 pillow==11.3.0 matplotlib==3.10.7 onnxruntime==1.17.1 onnx==1.16.0
       - run: python -m compileall -q model run.py && PYTHONPATH=model:model/native python -m unittest test_core model.native.test_attention test_research
       - run: |
+          python -m unittest test_paired_results test_paired_review
+          export PYTHONPATH=model:model/native
+          python tools/paired_overlap.py results/review
+          python tools/paired_response.py results/review
+          git diff --exit-code -- results/review
+      - run: |
           python tools/attention_report.py results/attention
           git diff --exit-code -- results/attention/summary.json

@@ -1,0 +1,13 @@
+iou,stage,response,lost,gained,all_backends,at_low_floor
+0.5,cutoff,membership,38,34,50,2
+0.5,localization,returned_boxes,1,0,1,1
+0.5,nms,nms_boxes,1,0,1,0
+0.5,nms,order,11,8,6,6
+0.5,nms,order_or_returned,0,2,2,1
+0.5,nms,returned_boxes,0,1,0,0
+0.75,cutoff,membership,23,15,24,0
+0.75,localization,returned_boxes,9,11,6,20
+0.75,nms,nms_boxes,0,1,1,1
+0.75,nms,order,15,11,11,23
+0.75,nms,order_and_returned,1,3,0,4
+0.75,nms,order_or_returned,1,0,0,1

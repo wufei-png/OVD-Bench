@@ -35,6 +35,7 @@ The fixed workflow writes to `.work/80/`. For native installation, custom images
 | Question | Result on the tested inputs | Check the evidence |
 |---|---|---|
 | Can a small AP change hide lost matches? | Admitting unused zero rows in World lost 51 person matches and gained 45 on val2017. AP moved by −0.021 points. | [Annotation traces and T4 batching](PAIRED.md) |
+| Do the same people change across backends? | At fixed width, 60 of 96 primary changes recurred in both other executions. At a stricter GT IoU, three people changed in opposite directions across executions. | [Review and post hoc decoder replay](V1_16_REVIEW.md) |
 | Is the GPU filter worth it for one class? | At K=1, copying five rows saved 1.010 ms over full CPU readback. Mapped GPU filtering led the smaller copy by 0.137 ms through NMS. At K=80 that lead grew to 2.765 ms. | [Pinned readback and density](ROWS.md) |
 | What matters for latency? | Fixed COCO80 medians through ordered candidates were 37.77 ms FP32, 20.79 ms mixed ONNX and 10.35 ms TensorRT. Some detections changed. | [FP32, FP16, TensorRT and JPEG throughput](FIXED.md) |
 | Which model would I choose? | YOLOE-v8s was faster in 958 of 960 paired timings. YOLOv8s-worldv2 scored higher on COCO val2017. YOLOE led on a selected LVIS overlap. | [Timings](RUNTIME.md) · [Evaluation](EVALUATION.md) |
