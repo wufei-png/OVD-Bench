@@ -83,6 +83,8 @@ The [v8s diagnostic](V1_17_DRIFT_RESULTS.md) reproduced the rejection and found 
 
 The [three-image score trace](V1_17_SCORE_TRACE.md) closes the numerical investigation without changing either verdict. The independent [ORT endpoint protocol](V1_17_ENDPOINTS.md) produced a [full paired comparison](V1_17_RESULTS.md), not a continuation of either rejected collector.
 
+The [post hoc CPU budget analysis](V1_17_BUDGET.md) closes v1.17. Recalibrating one global threshold improved the pooled trade-off, not every category or fold. It adds no GPU conditions and does not amend the frozen protocol.
+
 The [adapter](model/native/vocab_export.py) supports text prompts at runtime, not static fusion. The [pinned upstream head](https://github.com/ultralytics/ultralytics/blob/v8.4.23/ultralytics/nn/modules/head.py) uses the one-to-one branch and two-stage Top-300 for 26s. Keep the matched decoder study in v1.19; the [archived bus example](V1_17_RESULTS.md#a-verified-exception-not-a-prevalence-estimate) is not a full-set ablation.
 
 ### v1.18 · Separate block effects from fill effects

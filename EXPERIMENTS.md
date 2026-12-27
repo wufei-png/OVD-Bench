@@ -36,6 +36,7 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 | Main · v1.16 · Which matches change on val2017? | [Paired study](PAIRED.md) · [GT](results/paired/counts.csv) · [AP](results/paired/ap.csv) · [T4](results/paired/budgets.csv) | [Protocol](V1_16_PROTOCOL.md). Admitting zero rows lost 51 person matches and gained 45. All three batch sizes preserved final records within each TensorRT plan. |
 | Post hoc · [Which changes recur?](V1_16_REVIEW.md) | [Overlap](results/review/overlap.csv) · [Decoder](results/review/decoder.csv) · [Responses](results/review/responses.csv) | CPU replay of v1.16. At K=1 and 0.15 / 0.50, 60 of 96 changes recurred across three executions at fixed width. Swapping scores alone reproduced 93. |
 | v1.17 · [Switch to YOLOE-26s?](V1_17_RESULTS.md) | [AP](results/endpoints/ap_delta.csv) · [GT](results/endpoints/counts.csv) · [L4](results/endpoints/latency.json) | [Independent ORT endpoints](V1_17_ENDPOINTS.md). +2.489 AP points and +3.053 ms P95 at .15. Native equivalence rejected. |
+| Post hoc · [Match FP or TP?](V1_17_BUDGET.md) | [Folds](results/endpoints/budget/folds.csv) · [Classes and intervals](results/endpoints/budget/summary.csv) | CPU replay, IoU .50. Five-fold FP calibration gained 1,125 net hits but lost 3,146 previous hits. |
 
 ## Open experiments
 

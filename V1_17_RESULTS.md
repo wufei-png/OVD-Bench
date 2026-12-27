@@ -1,13 +1,18 @@
 # v1.17 · Should a v8s caller switch to YOLOE-26s?
 
-**For more coverage at the tested threshold, consider 26s. For a 20 ms
-P95 inference budget or a low false-alarm budget, keep v8s.** At .15, 26s
+**For more coverage at .15, consider 26s. For a 20 ms P95 inference
+budget or fewer false positives at that same cutoff, keep v8s.** At .15, 26s
 gained 2.489 AP points but added 3.053 ms to endpoint P95 and increased
 estimated return payload on 99.48% of images. At GT IoU .50, each 1,000
 images brought 1,054.8 newly matched objects, 449.4 lost matches and
 1,802.6 more false positives. That's roughly three additional FP per net
 additional hit, before accounting for the different costs of individual
 misses. A ranking improvement is not an operating-point precision guarantee.
+
+**Post hoc, CPU only:** [matching the error budget](V1_17_BUDGET.md)
+changes the decision. With five-fold FP calibration at IoU .50, 26s
+gained 1,125 net hits with 8 fewer FP overall, but exceeded the reference
+FP count in four folds. No latency was measured at recalibrated thresholds.
 
 This is one [independently frozen comparison](V1_17_ENDPOINTS.md) of two
 **ORT deployments**. The v8s [D64 box failure](V1_17_D64.md) and 26s
@@ -89,7 +94,7 @@ and [.001](results/endpoints/score-0.001.json) for both distributions.
 | Floor | 26s filled / unfilled images | Returned 26s rows | Distinct boxes | Multi-class boxes | Extra classes | maxDets excluded v8s / 26s |
 |---|---:|---:|---:|---:|---:|---:|
 | .15 | 0 / 5,000 | 51,741 | 44,715 | 5,492 | 7,026 | 0 / 74 |
-| .001 | 2,127 / 2,873 | 1,074,720 | 465,275 | 185,690 | 609,445 | 6,616 / 33,251 |
+| .001 | 2,127 / 2,873 | 1,074,720 | 465,275 | 185,690 | 609,445 | 33,251 / 6,616 |
 
 1. **Global cap.** At .001, rank 300 cleared the floor on 42.54% of
    images. The filled group contained 24,418 GT (.50 lost/gained

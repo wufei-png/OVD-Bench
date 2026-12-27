@@ -35,7 +35,9 @@ The fixed workflow writes to `.work/80/`. For native installation, custom images
 **L4 upgrade decision:** [YOLOE-v8s vs YOLOE-26s](V1_17_RESULTS.md).
 At .15 the 26s ORT endpoint gained 2.489 AP points at a cost of 3.053 ms
 in P95 and more false positives. Its Top-300 tensor was smaller but its
-estimated return payload was usually larger. This is separate from the T4 results.
+estimated return payload was usually larger. [Post hoc calibration](V1_17_BUDGET.md)
+compares the same endpoints at matched FP and TP budgets without new
+timing. This is separate from the T4 results.
 
 | Question | Result on the tested inputs | Check the evidence |
 |---|---|---|

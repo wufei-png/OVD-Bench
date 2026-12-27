@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from tools.endpoint_budget import FIELDS, MODES, Study, thresholds
+
 ROOT = Path(__file__).parent / "results" / "endpoints"
 
 
@@ -16,6 +18,78 @@ def rows(name):
 
 
 class EndpointResults(unittest.TestCase):
+    def test_threshold_groups(self):
+        scores = np.array([0.9, 0.8, 0.7, 0.6, 0.6, 0.6, 0.5])
+        gt = np.array([1, -1, 0, 2, 0, 0, 0])
+        weights = np.array([1, 1, 0, 2, 1, 1, 3])
+        self.assertEqual(thresholds(scores, gt, weights, 1, 2), (0.8, 0.6))
+        self.assertEqual(thresholds(scores, gt, weights, 2, 3), (0.6, 0.6))
+        with self.assertRaises(ValueError):
+            thresholds(scores, gt, weights, 2, 4)
+
+    def test_budget_replay(self):
+        study = Study()
+        weights = np.ones(5000, int)
+        cuts = study.cuts(weights)
+        point = study.measure(weights, cuts)
+        summary = rows("budget/summary")
+        self.assertEqual(len(summary), 6 * 81)
+        for row in summary:
+            observed = point[MODES.index(row["mode"]), int(row["category"])]
+            np.testing.assert_array_equal(observed, [int(row[key]) for key in FIELDS])
+        baseline = [
+            row
+            for row in rows("counts")
+            if row["cutoff"] == "0.15"
+            and row["iou"] == "50"
+            and row["group"] == "category"
+        ]
+        for row in baseline:
+            actual = dict(zip(FIELDS, point[0, int(row["category"])], strict=True))
+            for key in (
+                "gt",
+                "lost",
+                "gained",
+                "common",
+                "missed",
+                "v8_fp",
+                "delta_fp",
+            ):
+                self.assertEqual(actual[key], int(row[key]))
+        for row in rows("budget/folds"):
+            fold = int(row["fold"])
+            threshold = float(row["threshold"])
+            self.assertEqual(threshold, cuts[MODES.index(row["mode"]), fold])
+            train = study.fold != fold
+            if row["mode"] == "oof_fp":
+                scores = study.score[train & (study.gt == 0)]
+                limit = int(row["train_v8_fp"])
+                self.assertLessEqual(np.sum(scores >= threshold), limit)
+                next_score = study.score[train & (study.score < threshold)].max()
+                self.assertGreater(np.sum(scores >= next_score), limit)
+            else:
+                scores = study.score[train & (study.gt > 0)]
+                target = int(row["train_v8_tp"])
+                self.assertGreaterEqual(np.sum(scores >= threshold), target)
+                self.assertLess(np.sum(scores > threshold), target)
+        for mode in ("oof_fp", "oof_tp"):
+            folds = [row for row in rows("budget/folds") if row["mode"] == mode]
+            self.assertEqual(sorted(int(row["fold"]) for row in folds), list(range(5)))
+            np.testing.assert_array_equal(
+                point[MODES.index(mode), 0],
+                [sum(int(row[key]) for row in folds) for key in FIELDS],
+            )
+
+    def test_max_dets_order(self):
+        report = (ROOT.parents[1] / "V1_17_RESULTS.md").read_text()
+        for floor in ("0.15", "0.001"):
+            excluded = rows("trim-" + floor)
+            totals = [
+                sum(int(row["trimmed"]) for row in excluded if row["tag"] == tag)
+                for tag in ("yoloe", "yoloe26")
+            ]
+            self.assertIn(f"| {totals[0]:,} / {totals[1]:,} |", report)
+
     def test_case(self):
         cases = rows("case")
         self.assertEqual(len(cases), 40)
