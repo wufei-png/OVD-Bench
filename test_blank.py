@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from blank_report import FIELDS, outcome, prediction, rows
+from blank_rules import FLOOR, loss_cells, segments, signed
 from blank_run import ARMS, BLOCKS, ENDS, feeds, order
 from empty_report import identity
 from padding_study import CHANNEL_IDS
@@ -18,6 +19,24 @@ BLANK = RESULTS / "blank"
 
 
 class BlankTests(unittest.TestCase):
+    def test_exact_cutoff_partitions(self):
+        middle = float(np.float32(0.15))
+        values = (-1.0, FLOOR, middle, 1.0)
+        for scores in product(values, repeat=4):
+            parts = list(segments(*scores))
+            for cutoff in (FLOOR, 0.05, middle, 0.5, 1.0):
+                actual = [
+                    cell
+                    for low, high, closed, cell in parts
+                    if (low < cutoff or (closed and low == cutoff)) and cutoff <= high
+                ]
+                cells = loss_cells(np.array(scores), cutoff)
+                self.assertEqual(
+                    actual, [key for key, present in cells.items() if present]
+                )
+        self.assertEqual(signed([False, True, True, False]), -2)
+        self.assertEqual(signed([True, False, False, True]), 2)
+
     def test_balanced_four_masks(self):
         orders = [order(index) for index in range(64)]
         for position in range(4):
