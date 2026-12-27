@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from check_generations import compare, inspect_pair, remap, selection
-from drift_review import difference
+from drift_review import CONTROLS, PAIRS, difference
 from generation_run import CASES, TAGS, schedule, verify_bound, verify_records
 from generation_review import public_row, summarize
 from open_runtime import Runtime, ranked_rows
@@ -29,6 +29,76 @@ def fixture():
 
 
 class GenerationTest(unittest.TestCase):
+    def test_drift_evidence(self):
+        root = Path(__file__).parent / "results" / "generations"
+
+        def read(name):
+            with (root / name).open() as source:
+                return list(csv.DictReader(source))
+
+        rejected = {int(row["image"]) for row in read("locations.csv")}
+        images = rejected | set(CONTROLS)
+        self.assertEqual(len(images), 26)
+        records = {
+            (int(row["image"]), row["case"]): row
+            for row in read("cases.csv")
+            if row["tag"] == "yoloe"
+        }
+        samples = {(image, "all") for image in images} | {(41488, "one")}
+        hashes = read("drift/hashes.csv")
+        self.assertEqual(len(hashes), len(samples))
+        self.assertEqual(
+            {row["sample"]: row["cuda"] for row in hashes},
+            {
+                f"{image}-{case}": records[image, case]["output"]
+                for image, case in samples
+            },
+        )
+        for row in hashes:
+            self.assertEqual(row["native"], row["adapter"])
+        layers = read("drift/parameters.csv")
+        self.assertEqual(len({row["conv"] for row in layers}), 64)
+        self.assertEqual(sum(bool(row["bn"]) for row in layers), 60)
+        rows = read("drift/contrasts.csv")
+        expected = {
+            (image, "1" if case == "one" else "80", "-".join(pair), floor)
+            for image, case in samples
+            for pair in PAIRS
+            for floor in ("0.001", "0.15")
+        }
+        self.assertEqual(len(rows), len(expected))
+        for row in rows:
+            image = int(row["image"])
+            expected.remove((image, row["width"], row["pair"], row["cutoff"]))
+            for key in (
+                "score_over",
+                "membership",
+                "labels",
+                "lost",
+                "gained",
+                "loss50",
+                "gain50",
+                "switch50",
+                "fp_delta50",
+                "loss75",
+                "gain75",
+                "switch75",
+                "fp_delta75",
+            ):
+                self.assertEqual(int(row[key]), 0)
+            if row["pair"] == "native-cuda":
+                case = "one" if row["width"] == "1" else "all"
+                original = records[image, case]
+                for key in ("box", "score"):
+                    self.assertEqual(row[key], original[key])
+                self.assertEqual(float(row["box"]) > 0.05, image in rejected)
+                self.assertLessEqual(float(row["union_box"] or 0), 0.05)
+                self.assertLessEqual(float(row["final_box"] or 0), 0.05)
+                self.assertEqual(
+                    bool(int(row["reordered"])),
+                    row["cutoff"] == "0.001" and image in {138550, 356428},
+                )
+
     def test_drift_union_and_identity(self):
         delta = np.zeros((6, 3), np.float32)
         delta[0] = [0.001, 0.002, 1]
