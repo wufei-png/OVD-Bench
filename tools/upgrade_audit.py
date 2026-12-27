@@ -89,13 +89,14 @@ def audit(run, cache):
             rows = restored(ranked_rows(ranks, 80, 0), item, cats)
             for cut, records in geometry.items():
                 valid = [r for r in rows if r["score"] >= np.float32(cut)]
+                if cut == 0.001:
+                    predictions[1].extend(valid)
                 record = records[index[image]]
                 counts = Counter(r["category_id"] for r in valid)
                 assert len(valid) == int(record["ranked_valid"])
                 assert sum(max(n - 100, 0) for n in counts.values()) == int(
                     record["yoloe26_trimmed"]
                 )
-            predictions[1].extend(valid)
             for level, cat, gt in missing.get(image, []):
                 overlaps = iou([r["bbox"] for r in rows], [truth.anns[gt]["bbox"]], [0])
                 eligible = np.flatnonzero(np.asarray(overlaps).ravel() >= level / 100)

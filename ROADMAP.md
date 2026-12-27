@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**December 27, 2026.** Prioritize a prospective test of the first padding-induced change and a CPU test of whether a YOLOE upgrade can preserve old detections within a false-positive budget. The new [retention analysis](REVIEW.md) rules out one broad class of fixes at a 90% target on the measured endpoints. It also identifies a concrete limit on how much a policy can recover from the returned Top-300.
+**December 27, 2026.** Prioritize a prospective test of the first padding-induced change and trace YOLOE candidates before truncation. The [CPU upgrade study](UPGRADE.md) closed the returned-row experiment. The [retention analysis](REVIEW.md) bounds threshold-only recovery.
 
 [Experiment index](EXPERIMENTS.md) · [Deployment guide](DECISIONS.md) · [Frozen archive replay](REPRODUCE.md#frozen-archive-replay)
 
@@ -22,7 +22,9 @@
 
 The original plans and numbering remain in the [integrated snapshot](https://github.com/wufei-png/OVD-Bench/blob/c1fbb1877c83cb1390c114bc6d836d158cdc4d89/ROADMAP.md). The priorities below supersede that sequence. Each study needs a separate frozen protocol and a named revision before testing. The numeric gates are proposed research targets. A reproducible negative result closes a study.
 
-## Next two studies
+<a id="next-two-studies"></a>
+
+## P0 studies
 
 ### P0 research · Predict the first change before running the treatment
 
@@ -36,6 +38,8 @@ The original plans and numbering remain in the [integrated snapshot](https://git
 The repeat control remains the deployment default when unused slots can simply be duplicated. A new runtime policy must show a quality or measured cost advantage over it. An additional intervention changing meaningful context requires its own accuracy objective.
 
 ### P0 engineering · Protect old hits under a fixed FP limit
+
+**Closed on CPU.** Regularized class cutoffs saved 707 old hits over global at 41 fewer FP. Context lost 21 versus class (paired 95% interval −67 to +21). Every fitted arm exceeded the .75 FP limit. Proceed to P1 attribution only. [Frozen design](UPGRADE_PROTOCOL.md) · [Results and reproduction](UPGRADE.md)
 
 **Question.** Can a small contextual policy acting on the existing 26s return improve legacy retention at matched FP? The 5,000-image [fixed-prefix ceiling](REVIEW.md#a-limit-on-threshold-adjustment) leaves a gap of 423 hits to 90% retention at .50. Of the 480 persistent misses, 452 have no eligible box among any returned ranks. A higher global cap alone has no opportunity at .15.
 
