@@ -9,6 +9,9 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from check_generations import compare, inspect_pair, remap, selection
+from deployment_quality import geometry
+from deployment_run import audit, gt_delta
+from deployment_timing import association, traffic
 from drift_review import CONTROLS, PAIRS, difference
 from generation_run import CASES, TAGS, schedule, verify_bound, verify_records
 from generation_review import public_row, summarize
@@ -29,6 +32,66 @@ def fixture():
 
 
 class GenerationTest(unittest.TestCase):
+    def test_endpoint_geometry(self):
+        left = [{"bbox": [offset, 0, 10, 10], "category_id": 3} for offset in (0, 2)]
+        right = [
+            {"bbox": [2, 0, 10, 10], "category_id": 3},
+            {"bbox": [3, 0, 10, 10], "category_id": 3},
+        ]
+        self.assertEqual(geometry(left, right), (2, 1))
+        right[0]["category_id"] = 2
+        self.assertEqual(geometry(left, right), (1, 1))
+        self.assertEqual(geometry([], right), (0, 0))
+
+    def test_deployment_union_and_dense_verdicts(self):
+        dense = np.zeros((5, 33600), np.float32)
+        other = dense.copy()
+        other[0, 10] = 0.06
+        for score, expected in ((0, []), (0.001, ["union_0.001", "final_0.001"])):
+            dense[4, 10] = other[4, 10] = score
+            pairs = (dense, None), (other, None)
+            stats = inspect_pair(*pairs)
+            audit(stats, *pairs, {}, "one")
+            self.assertEqual(stats["failures"], ["numeric"])
+            self.assertEqual(stats["deployment"], expected)
+            self.assertEqual(stats["offending"][0][:2], [0, 10])
+        dense[4, 10] = 0.00099
+        stats = inspect_pair(*pairs)
+        audit(stats, *pairs, {}, "one")
+        self.assertIn("candidate_0.001", stats["deployment"])
+        self.assertIn("union_0.001", stats["deployment"])
+        other[4, 10] = 0.0008
+        stats = inspect_pair(*pairs)
+        audit(stats, *pairs, {}, "one")
+        self.assertEqual(stats["deployment"], ["score"])
+
+    def test_pre_cap_changes_and_gt_identity(self):
+        dense, ranked = fixture()
+        dense[4, 298:301] = [0.003, 0.002, 0.001]
+        ranked[0, -1, 4] = 0.003
+        other = dense.copy()
+        other[4, 300] = 0.000999
+        pairs = (dense, ranked), (other, ranked)
+        stats = inspect_pair(*pairs)
+        audit(stats, *pairs, {}, "five")
+        self.assertEqual(stats["failures"], [])
+        self.assertEqual(stats["deployment"], ["candidate_0.001"])
+        self.assertEqual(stats["floors"]["0.001"]["lost"], [(300, 0)])
+        delta = gt_delta(
+            ([{1: 0}, {}], [set(), {(2, 3)}]), ([{1: 1}, {}], [set(), {(2, 4)}])
+        )
+        self.assertEqual(delta["50"]["changed"], [[1, 0, 1]])
+        self.assertEqual(delta["75"]["fp_lost"], [(2, 3)])
+
+    def test_return_payload(self):
+        self.assertEqual(traffic("yoloe", 0, 0), (11289600, 4))
+        self.assertEqual(traffic("yoloe", 257, 28), (11289600, 7200))
+        self.assertEqual(traffic("yoloe26", 0, 0), (7200, 7200))
+        self.assertEqual(traffic("yoloe26", 300, 8400), (7200, 7200))
+        counts = np.array([[0, 257, 258]] * 2)
+        self.assertAlmostEqual(association(counts, counts)["pearson"], 1)
+        self.assertIsNone(association(counts * 0, counts)["pearson"])
+
     def test_drift_evidence(self):
         root = Path(__file__).parent / "results" / "generations"
 

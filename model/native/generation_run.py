@@ -179,6 +179,9 @@ def bound_checks(folder, items, nets, workspace, records):
                     output=hashed(raw),
                     final=hashed(rows),
                     count=len(rows),
+                    candidates=len(rows) if net.ranked else len(direct),
+                    raw_bytes=raw.nbytes,
+                    host_bytes=rows.nbytes,
                 )
             )
     require(len(checks) == len(hashes) == 128, "Binding coverage")
@@ -236,6 +239,9 @@ def collect(folder, items, nets, workspace):
                             image=number,
                             ns=elapsed,
                             host_bytes=rows.nbytes,
+                            candidates=len(rows)
+                            if net.ranked
+                            else workspace.selected_count,
                         )
                     )
                     + "\n"

@@ -56,12 +56,17 @@ def samples():
 
 
 def detections(raw, item, truth, categories, cutoff):
-    from val_score import evaluate, restored
-
     dense, labels = winners(raw, len(categories))
     candidates = replay(dense, labels, cutoff)
     final = nms(candidates)
     positions = {(int(row[0]), int(row[1])): row[2:] for row in final}
+    matches, false = assignments(final, item, truth, categories)
+    return dense[4] >= np.float32(cutoff), labels, positions, matches, false
+
+
+def assignments(final, item, truth, categories):
+    from val_score import evaluate, restored
+
     predictions = restored(final, item, categories)
     with redirect_stdout(StringIO()):
         metric = evaluate(truth, [item["id"]], categories, predictions)
@@ -81,7 +86,7 @@ def detections(raw, item, truth, categories, cutoff):
                 strict=True,
             ):
                 if not ignored:
-                    matches[index][key] = locations.get(int(detection), -1)
+                    matches[index][key] = locations[int(detection)] if detection else -1
             for key, ignored, annotation in zip(
                 record["dtIds"],
                 record["dtIgnore"][threshold],
@@ -89,8 +94,8 @@ def detections(raw, item, truth, categories, cutoff):
                 strict=True,
             ):
                 if not ignored and not annotation:
-                    false[index].add((record["category_id"], locations[key]))
-    return dense[4] >= np.float32(cutoff), labels, positions, matches, false
+                    false[index].add((int(record["category_id"]), locations[key]))
+    return matches, false
 
 
 def difference(delta, left, right):

@@ -79,6 +79,10 @@ class Filter:
         )
         return self._view(ptr, count)
 
+    @property
+    def selected_count(self):
+        return self._count.value
+
     def select(self, value, active):
         """Select from a contiguous [1, 4+capacity, 33600] CUDA tensor."""
         shape = value.shape()

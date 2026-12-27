@@ -30,18 +30,28 @@ def selection(dense, ranked, cutoff=0.15):
     eligible = np.flatnonzero(best >= boundary)
     expected = np.partition(scores[:, eligible].ravel(), -300)[-300:]
     np.testing.assert_array_equal(values, np.sort(expected)[::-1])
-    selected = set()
-    for row in ranked[0]:
-        label = int(row[5])
-        locations = eligible[scores[label, eligible] == row[4]]
-        matches = locations[np.all(dense[:4, locations].T == row[:4], axis=1)]
-        require(len(matches) == 1, "Missing or ambiguous ranked box/class")
-        selected.add((int(matches[0]), label))
+    ordered = ranked_keys(dense, ranked, eligible)
+    selected = set(ordered)
     require(len(selected) == 300, "Duplicate anchor/class")
     anchors = {anchor for anchor, _ in selected}
     mandatory = set(np.flatnonzero(best > boundary))
     require(len(anchors | mandatory) <= 300, "Impossible first-stage TopK")
     return selected, int(np.count_nonzero(scores == values[-1]))
+
+
+def ranked_keys(dense, ranked, eligible=None):
+    scores = dense[4:]
+    if eligible is None:
+        best = scores.max(axis=0)
+        eligible = np.flatnonzero(best >= np.partition(best, -300)[-300])
+    ordered = []
+    for row in ranked[0]:
+        label = int(row[5])
+        locations = eligible[scores[label, eligible] == row[4]]
+        matches = locations[np.all(dense[:4, locations].T == row[:4], axis=1)]
+        require(len(matches) == 1, "Missing or ambiguous ranked box/class")
+        ordered.append((int(matches[0]), label))
+    return ordered
 
 
 def retained(raw, keys, cutoff):
@@ -171,7 +181,7 @@ def fusion_control(net, image, text):
     return float((frozen - dynamic).abs().max())
 
 
-def check(tag, items, cuda, folder=None):
+def check(tag, items, cuda, folder=None, audit=None):
     import torch
     from ultralytics import YOLOE
     from open_setup import MODELS
@@ -233,7 +243,29 @@ def check(tag, items, cuda, folder=None):
                 before = detection[0, :channels].numpy(), None
                 after = result[0], None
             require(after[0].shape == (channels, 33600), "Active width")
-            stats = inspect_pair(before, after)
+            try:
+                stats = inspect_pair(before, after)
+                if audit is not None:
+                    audit(stats, before, after, item, name)
+            except (ValueError, AssertionError):
+                if folder is not None:
+                    np.savez(
+                        folder / f"invalid-{tag}-{item['id']}-{name}.npz",
+                        image=image,
+                        text=features,
+                        native=before[0],
+                        exported=after[0],
+                        **(
+                            dict(
+                                native_ranked=before[1],
+                                ranked=result,
+                                probe=instrumented,
+                            )
+                            if ranked
+                            else {}
+                        ),
+                    )
+                raise
             if ranked and not np.array_equal(result, instrumented):
                 stats["failures"].append("probe")
             if name == "five":
@@ -241,7 +273,10 @@ def check(tag, items, cuda, folder=None):
             if name in ("reverse", "edit", "restore"):
                 for reference, current in zip(baseline, (before, after), strict=True):
                     if name == "reverse":
-                        inverse = inspect_pair(reference, remap(*current))
+                        mapped = remap(*current)
+                        inverse = inspect_pair(reference, mapped)
+                        if audit is not None:
+                            audit(inverse, reference, mapped, item, name)
                         stats.setdefault("inverse", []).append(inverse)
                         if inverse["failures"]:
                             stats["failures"].append("inverse")
@@ -260,12 +295,23 @@ def check(tag, items, cuda, folder=None):
                             stats["failures"].append("restore")
             if ranked and name == "all" and len(items) == 1 and not cuda:
                 stats["static_delta"] = fusion_control(net, image, text)
+            if audit is not None:
+                extra = stats["deployment"]
+                extra.extend(
+                    reason
+                    for reason in stats["failures"]
+                    if reason not in ("numeric", "inverse") and reason not in extra
+                )
+                for inverse in stats.get("inverse", []):
+                    extra.extend(
+                        "inverse_" + reason for reason in inverse["deployment"]
+                    )
             record = dict(
                 tag=tag, image=item["id"], case=name, output=hashed(result), **stats
             )
             if folder is not None:
                 write_json(folder / f"{tag}-{item['id']}-{name}.json", record)
-                for failure in set(stats["failures"]):
+                for failure in set(stats["failures"] + stats.get("deployment", [])):
                     path = folder / f"first-{tag}-{failure}.npz"
                     if not path.exists():
                         arrays = dict(
@@ -281,6 +327,15 @@ def check(tag, items, cuda, folder=None):
                                 ranked=result,
                                 probe=instrumented,
                             )
+                        if name in ("reverse", "edit", "restore"):
+                            arrays.update(
+                                five_native=baseline[0][0], five_exported=baseline[1][0]
+                            )
+                            if ranked:
+                                arrays.update(
+                                    five_native_ranked=baseline[0][1],
+                                    five_ranked=baseline[1][1],
+                                )
                         np.savez(path, **arrays)
             else:
                 require(not stats["failures"], record)
