@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from check_generations import compare, inspect_pair, remap, selection
+from drift_review import difference
 from generation_run import CASES, TAGS, schedule, verify_bound, verify_records
 from generation_review import public_row, summarize
 from open_runtime import Runtime, ranked_rows
@@ -28,6 +29,51 @@ def fixture():
 
 
 class GenerationTest(unittest.TestCase):
+    def test_drift_union_and_identity(self):
+        delta = np.zeros((6, 3), np.float32)
+        delta[0] = [0.001, 0.002, 1]
+        delta[5, 1] = 0.01
+        before = np.array([True, False, False])
+        after = np.array([False, True, False])
+        labels = np.array([0, 1, 0])
+        values = np.zeros(5, np.float32)
+        left = (
+            before,
+            labels,
+            {(0, 0): values},
+            [{1: 0, 2: -1}, {1: 0}],
+            [{(1, 0)}, set()],
+        )
+        right = (
+            after,
+            labels[::-1] ^ 1,
+            {(1, 0): values},
+            [{1: -1, 2: 1}, {1: 1}],
+            [{(1, 1)}, set()],
+        )
+        row = difference(delta, left, right)
+        self.assertEqual(row["box_over"], 1)
+        self.assertAlmostEqual(row["union_box"], 0.002)
+        self.assertAlmostEqual(row["union_score"], 0.01)
+        self.assertIsNone(row["final_box"])
+        for key in ("membership", "labels", "union", "fp_delta50"):
+            self.assertEqual(row[key], 2)
+        for key in ("loss50", "gain50", "switch75", "lost", "gained"):
+            self.assertEqual(row[key], 1)
+
+    def test_drift_order_is_not_a_set_change(self):
+        candidates = np.ones(2, bool)
+        rows = {(index, 0): np.zeros(5) for index in range(2)}
+        common = ([{}, {}], [set(), set()])
+        row = difference(
+            np.zeros((5, 2)),
+            (candidates, candidates, rows, *common),
+            (candidates, candidates, dict(reversed(rows.items())), *common),
+        )
+        self.assertEqual(row["reordered"], 1)
+        self.assertEqual(row["lost"] + row["gained"], 0)
+        self.assertEqual(row["final_box"], 0)
+
     def test_d64_evidence(self):
         root = Path(__file__).parent / "results" / "generations"
         summary = json.loads((root / "summary.json").read_text())
