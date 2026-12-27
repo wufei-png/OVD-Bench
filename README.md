@@ -32,6 +32,11 @@ The fixed workflow writes to `.work/80/`. For native installation, custom images
 
 ## What changed the deployment advice?
 
+**L4 upgrade decision:** [YOLOE-v8s vs YOLOE-26s](V1_17_RESULTS.md).
+At .15 the 26s ORT endpoint gained 2.489 AP points at a cost of 3.053 ms
+in P95 and more false positives. Its Top-300 tensor was smaller but its
+estimated return payload was usually larger. This is separate from the T4 results.
+
 | Question | Result on the tested inputs | Check the evidence |
 |---|---|---|
 | Can a small AP change hide lost matches? | Admitting unused zero rows in World lost 51 person matches and gained 45 on val2017. AP moved by −0.021 points. | [Annotation traces and T4 batching](PAIRED.md) |
