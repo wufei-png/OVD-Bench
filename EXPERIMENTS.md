@@ -37,12 +37,16 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 | Post hoc · [Which changes recur?](V1_16_REVIEW.md) | [Overlap](results/review/overlap.csv) · [Decoder](results/review/decoder.csv) · [Responses](results/review/responses.csv) | CPU replay of v1.16. At K=1 and 0.15 / 0.50, 60 of 96 changes recurred across three executions at fixed width. Swapping scores alone reproduced 93. |
 | v1.17 · Can native and exported predictions be interchanged? | [D64](V1_17_D64.md) · [v8s drift](V1_17_DRIFT_RESULTS.md) · [Holdout](V1_17_HOLDOUT.md) · [Score trace](V1_17_SCORE_TRACE.md) | [Dense gate](V1_17_PROTOCOL.md) rejected v8s box drift on 21/64 images. The [separate holdout](V1_17_DEPLOYMENT.md) rejected two retained 26s scores. |
 | v1.17 · [Switch to YOLOE-26s?](V1_17_RESULTS.md) | [AP](results/endpoints/ap_delta.csv) · [GT](results/endpoints/counts.csv) · [L4](results/endpoints/latency.json) | [Independent ORT endpoints](V1_17_ENDPOINTS.md). +2.489 AP points and +3.053 ms P95 at .15. Native equivalence rejected. |
-| Post hoc · [Match FP or TP?](V1_17_BUDGET.md) | [Folds](results/endpoints/budget/folds.csv) · [Classes and intervals](results/endpoints/budget/summary.csv) | CPU replay, IoU .50. Five-fold FP calibration gained 1,125 net hits but lost 3,146 previous hits. |
+| Post hoc · [Match FP or TP?](V1_17_BUDGET.md) | [Folds](results/endpoints/budget/folds.csv) · [Classes and intervals](results/endpoints/budget/summary.csv) | CPU replay, IoU .50. Five-fold FP targeting gained 1,125 net hits but lost 3,146 previous hits. |
 | Main · v1.18 · Which spare rows preserve detections? | [Study](INVARIANCE.md) · [Blocks](results/invariance/blocks.csv) · [Dense outputs](results/invariance/disagreements.csv) · [GT](results/invariance/counts.csv) | [Protocol](V1_18_PROTOCOL.md). Block 12 alone reproduced 79 of 96 primary changes. Repeat and unnormalized mean preserved every active bit on the new five-prompt test at fixed width. |
 | Post hoc · [Why does an encoded blank lose matches?](EMPTY.md) | [GT trajectories](results/empty/flows.csv) · [Decoder swaps](results/empty/swaps.csv) · [Recovery](results/empty/recovery.csv) | CPU replay of v1.18. At GT IoU 0.50, lowering the cutoff recovered 5,033 of 5,273 lost annotations. In 3,655 cases the new match suppressed the original location. |
 | Follow-up · [Which block causes Empty losses?](BLANK.md) | [Four masks](EMPTY.md#proposed-four-mask-test) · [GT](results/blank/objects.csv) · [Position pairs](results/blank/pairs.csv) · [Active scores](results/blank/candidates.csv) | D64 only. Block 12 alone reproduced 40/40 primary losses. Masking only 12 rescued 40/40 hits but restored just four predictions byte for byte. |
 | Extension · [Does block 12 suffice beyond D64?](BLANK_FULL.md) | [Protocol](BLANK_PROTOCOL.md) · [Rates](results/blank-full/losses.csv) · [Exceptions](results/blank-full/exceptions.csv) · [Breakpoints](results/blank-full/breakpoints.csv) | Remaining 4,936 images. Block 12 alone reproduced all 5,233 primary losses; masking it rescued 5,231. At .001 / .75 one loss required joint admission. |
-| Post hoc · [Can a cutoff compensate for Empty?](V1_18_REVIEW.md) | [Simultaneous exceptions](results/closure/peaks.csv) · [FP budgets](results/closure/budgets.csv) · [Held-out GT](results/closure/paired.csv) | At most 11 concurrent exceptions per IoU on R4936. Five-fold calibration across all images yielded 5,893 TP / 6,390 FP versus Mask's 9,443 / 6,405. |
+| Post hoc · [Can a cutoff compensate for Empty?](V1_18_REVIEW.md) | [Simultaneous exceptions](results/closure/peaks.csv) · [FP budgets](results/closure/budgets.csv) · [Held-out GT](results/closure/paired.csv) | At most 11 concurrent exceptions per IoU on R4936. Five-fold threshold selection across all images yielded 5,893 TP / 6,390 FP versus Mask's 9,443 / 6,405. |
+
+## Joint review
+
+The [v1.16–v1.18 review](REVIEW.md) holds the reference at .15 and computes the best possible GT retention under its FP budget. See [per-class and global optima](results/retention/summary.csv) and [geometric support for persistent misses](results/retention/support.csv). This post hoc CPU analysis uses the [historical replay checkouts](REPRODUCE.md#frozen-archive-replay).
 
 ## Open experiments
 
@@ -50,6 +54,9 @@ The [roadmap](ROADMAP.md) sets priorities and evidence requirements for later mi
 
 | Question | Next controlled comparison |
 |---|---|
+| P0 · Where does padding first change an active feature? | Predict the [first maximum crossing](REVIEW.md#a-falsifiable-boundary-for-spare-rows) on unseen images and a second checkpoint. Test the bracket, abstentions and downstream decisions. |
+| P0 · Can a 26s policy preserve 90% of old hits under the v8s FP limit? | Compare held-out contextual selection with probability calibration, fixed class cutoffs and the [FP ceiling](results/retention/summary.csv). |
+| P1 · Which decoder change helps? | Capture the same uncapped head, check Top-300 parity, vary class competition and NMS, then time a quality-qualified GPU implementation. |
 | Does the batch choice transfer to an L4? | Reuse the [T4 inputs](results/study.sha256), rebuild plans on each card, and repeat the [paired size sweep](BATCH_INFERENCE.md) with the same timing boundaries and accuracy checks. |
 | Does a small CPU copy still help for scattered classes? | Hold the full output fixed and compare separate row copies, a device gather and mapped filtering on the same class IDs through NMS. The [prefix comparison](ROWS.md) only covers contiguous rows. |
 | Where does opt80 start to help? | Reuse the [same builds](REBUILDS.md) at intermediate K values. Measure the cost of changing K and switching plans on an ordered prompt trace. |

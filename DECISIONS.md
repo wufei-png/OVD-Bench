@@ -1,13 +1,14 @@
 # Choosing a deployment path
 
-For an [L4 YOLOE upgrade](V1_17_RESULTS.md), compare complete endpoints:
+For an [L4 YOLOE upgrade](V1_17_RESULTS.md), compare complete endpoints.
 26s improved AP and coverage at .15 but lost 12.6% of v8s hits at IoU .50
 and raised P95 from 18.681 to 21.734 ms. It permits multiple classes per
 box. Neither endpoint qualified for native interchangeability.
-If thresholds can change, [post hoc five-fold calibration](V1_17_BUDGET.md)
+If thresholds can change, [post hoc five-fold threshold selection](V1_17_BUDGET.md)
 found 1,125 more hits near the same overall FP count, or 3,720 fewer FP
-near the same hit count. Check class-specific regressions and validate
-the budget independently; these operating points were not timed.
+near the same hit count. Validate each class and time the chosen policy.
+
+If old detections must survive, set a separate retention target. At the v8s FP count the best fixed set of class cutoffs retained **87.63%** of v8s hits at .50. Of 480 persistent misses, 452 lacked a qualifying same-class box anywhere in the returned 300. For World with fixed spare slots, repeat or exclude the spares throughout attention and remove them before label competition. Masking only block 12 nearly recovered the old hit set with encoded blanks, while 483 of 5,273 lost winners returned exactly. [Retention limits](REVIEW.md) · [Exact predictions](BLANK_FULL.md#rescue-is-not-equality)
 
 Start with one FP32 reference, the exact ordered words you intend to use and representative images. Save the labels, scores and boxes. Specify whether the service budget ends at ordered candidates, CPU NMS or final output. The numbers below use 1280², batch one, a 0.15 score cutoff and one class per location. Timings are medians unless stated otherwise.
 

@@ -1,8 +1,8 @@
 # OVD-Bench: Benchmarking Inference Performance and Prediction Consistency in Open-Vocabulary Object Detection
 
-How much detector output should cross PCIe? What changes when you add a prompt? OVD-Bench compares YOLO-World and YOLOE on an NVIDIA T4 and follows the predictions from text embeddings to CPU non-maximum suppression (NMS). It includes runnable demos, paired measurements and the experiments that changed the deployment advice.
+How much detector output should cross PCIe? What changes when you add a prompt? OVD-Bench compares YOLO-World and YOLOE on a T4 and two YOLOE deployments on an L4. It follows predictions from text embeddings through candidate selection to individual matched objects.
 
-[Roadmap](ROADMAP.md) · [Research history](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduce the benchmarks](REPRODUCE.md)
+[Research review](REVIEW.md) · [Roadmap](ROADMAP.md) · [History](RESEARCH.md) · [Deployment guide](DECISIONS.md) · [Experiment index](EXPERIMENTS.md) · [Reproduction](REPRODUCE.md)
 
 On one T4, [batching four images](BATCH_INFERENCE.md) raised TensorRT throughput by about 15% for both models and pushed whole-call P95 from 11–12 ms to 37–40 ms. [Repeating an embedding](PADDING.md) preserved every candidate in the tested TensorRT plans, but mixed ONNX could still break a tie.
 
@@ -32,12 +32,7 @@ The fixed workflow writes to `.work/80/`. For native installation, custom images
 
 ## What changed the deployment advice?
 
-**L4 upgrade decision:** [YOLOE-v8s vs YOLOE-26s](V1_17_RESULTS.md).
-At .15 the 26s ORT endpoint gained 2.489 AP points at a cost of 3.053 ms
-in P95 and more false positives. Its Top-300 tensor was smaller but its
-estimated return payload was usually larger. [Post hoc calibration](V1_17_BUDGET.md)
-compares the same endpoints at matched FP and TP budgets without new
-timing. This is separate from the T4 results.
+**How many old detections can a threshold save?** At .15 on L4 the 26s ORT endpoint gained 2.489 AP points, added 3.053 ms to P95 and raised FP. At the old FP budget even the best fixed cutoff per class could keep only 15,625 of 17,831 v8s hits at IoU .50. In a separate T4 padding study, excluding an encoded blank at one attention block recovered 5,271 of 5,273 lost hits. Only 483 original winning predictions returned byte for byte. [Endpoint trade-off](V1_17_RESULTS.md) · [Four-mask replication](BLANK_FULL.md) · [Post hoc retention bounds](REVIEW.md)
 
 | Question | Result on the tested inputs | Check the evidence |
 |---|---|---|
@@ -49,7 +44,7 @@ timing. This is separate from the T4 results.
 | Which model would I choose? | YOLOE-v8s was faster in 958 of 960 paired timings. YOLOv8s-worldv2 scored higher on COCO val2017. YOLOE led on a selected LVIS overlap. | [Timings](RUNTIME.md) · [Evaluation](EVALUATION.md) |
 | Can I ignore unused channels? | With one person prompt, zero padding changed post-NMS IDs on 26 of 128 images. Six changed box counts. Repeating the active embedding preserved every ID in this FP32 test. | [Interventions](ATTENTION.md) · [Spatial evidence](SPATIAL.md) |
 
-The first two rows use separate T4 comparisons with different timing boundaries. The last row includes a CPU study of the attention mechanism. All use batch one, 1280² images, a 0.15 score threshold and at most one class per location. NMS uses IoU 0.45 where included.
+The linked studies specify cutoffs, batch sizes and timing boundaries. The T4 single-winner paths use class-aware non-maximum suppression (NMS) at IoU .45. The L4 26s endpoint can return several labels per location.
 
 ## Where the work happens
 
@@ -58,10 +53,14 @@ flowchart LR
     T["Ordered words"] --> E["CPU text encoder and cache"]
     E --> V["Runtime embeddings"]
     V --> W["World attention and head"]
-    V --> Y["YOLOE detection head"]
+    V --> Y["YOLOE-v8s head"]
+    V --> A["YOLOE-26s one-to-one head"]
     I["JPEG and letterbox"] --> G["GPU image"]
     G --> W
     G --> Y
+    G --> A
+    A --> P["Top-300 pairs on GPU"]
+    P --> H["Host cutoff"]
     G --> F["Fixed COCO detector"]
     W --> R["Device predictions"]
     Y --> R
@@ -73,9 +72,10 @@ flowchart LR
     C --> N
     O --> N
     N --> J["Rescale boxes and write JSON"]
+    H --> J
 ```
 
-These are alternative paths. The open demo uses mapped CUDA selection. The fixed-model experiments also compare CPU scans and graph selection. The combined ONNX graph ends at ordered records. A caller can apply NMS. The [model contract](model/README.md) describes row order, ties and coordinates.
+The open demo uses mapped CUDA selection. The fixed-model experiments also compare CPU scans and graph selection. The combined ONNX graph ends at ordered records. A caller can apply NMS. The [model contract](model/README.md) describes row order, ties and coordinates. The [L4 experiment](V1_17_ENDPOINTS.md) uses the ranked 26s branch and stops the timer at host-ready detections, before evaluation.
 
 ## Inspect a prediction
 
