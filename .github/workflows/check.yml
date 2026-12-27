@@ -10,14 +10,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      - run: pip install numpy==1.26.4 pillow==11.3.0 matplotlib==3.10.7 onnxruntime==1.17.1 onnx==1.16.0
-      - run: python -m compileall -q model run.py && PYTHONPATH=model:model/native python -m unittest test_core model.native.test_attention test_research test_generations
-      - run: |
-          python -m unittest test_paired_results test_paired_review test_endpoint_results
-          export PYTHONPATH=model:model/native
+      - run: pip install numpy==1.26.4 pillow==11.3.0 matplotlib==3.10.7 onnxruntime==1.17.1 onnx==1.16.0 pycocotools==2.0.7
+      - name: Check both detector contracts, padding and paired COCO evaluation
+        run: |
+          python -m compileall -q model tools run.py
+          g++ -shared -fPIC -O3 -ffp-contract=off -std=c++17 model/native/val_nms.cpp -o val_nms.so
+          PYTHONPATH=model:model/native:tools python -m unittest test_*.py model.native.test_attention
+      - name: Rebuild public summaries
+        run: |
+          export PYTHONPATH=model:model/native:tools
+          python tools/endpoint_budget.py
           python tools/paired_overlap.py results/review
           python tools/paired_response.py results/review
-          git diff --exit-code -- results/review
-      - run: |
           python tools/attention_report.py results/attention
-          git diff --exit-code -- results/attention/summary.json
+          git diff --exit-code -- results/endpoints/budget results/review results/attention/summary.json

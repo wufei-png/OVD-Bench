@@ -1,9 +1,26 @@
-"""Expose a shared keep mask at the four World attention maxima."""
+"""Expose shared or independent keep masks at the four World attention maxima."""
 
+import argparse
+
+import numpy as np
 import onnx
 from onnx import TensorProto, helper
 
 from attention import BLOCKS
+
+SUBSETS = tuple(f"{value:04b}" for value in range(16))
+
+
+def block_masks(active, subset):
+    """Read bits in BLOCKS order. A one admits spare rows at this block."""
+    if subset not in SUBSETS or not isinstance(active, int) or not 1 <= active <= 80:
+        raise ValueError("Expected K in 1..80 and four binary switches")
+    return {
+        f"keep_{block}": (np.arange(80) < (80 if bit == "1" else active)).reshape(
+            1, 1, 1, 1, 80
+        )
+        for block, bit in zip(BLOCKS, subset, strict=True)
+    }
 
 
 def fix_text_size(model):
@@ -12,16 +29,32 @@ def fix_text_size(model):
     return model
 
 
-def add_mask(model):
+def add_mask(model, *, independent=False):
     graph = fix_text_size(model).graph
-    graph.input.append(
-        helper.make_tensor_value_info("keep", TensorProto.BOOL, [1, 1, 1, 1, 80])
-    )
+    names = [f"keep_{block}" for block in BLOCKS] if independent else ["keep"]
+    for name in names:
+        graph.input.append(
+            helper.make_tensor_value_info(name, TensorProto.BOOL, [1, 1, 1, 1, 80])
+        )
     graph.initializer.append(
         helper.make_tensor("excluded", TensorProto.FLOAT, [1] * 5, [-float("inf")])
     )
-    targets = {f"/model.{block}/attn/ReduceMax" for block in BLOCKS}
+    targets = {
+        f"/model.{block}/attn/ReduceMax": f"keep_{block}" if independent else "keep"
+        for block in BLOCKS
+    }
     nodes = list(graph.node)
+    if independent:
+        reductions = [
+            node.name
+            for node in nodes
+            if node.op_type == "ReduceMax" and "/attn/" in node.name
+        ]
+        if reductions != list(targets):
+            raise ValueError(f"Unexpected attention blocks {reductions}")
+        einsums = {
+            node.name: node.output[0] for node in nodes if node.op_type == "Einsum"
+        }
     del graph.node[:]
     for node in nodes:
         if node.name in targets:
@@ -30,10 +63,14 @@ def add_mask(model):
             }
             if node.op_type != "ReduceMax" or attrs.get("axes") != [-1]:
                 raise ValueError("Unexpected attention reduction")
-            targets.remove(node.name)
+            if independent and node.input[0] != einsums.get(
+                node.name.replace("ReduceMax", "Einsum")
+            ):
+                raise ValueError(f"Unexpected attention input {node.name}")
+            keep = targets.pop(node.name)
             name = node.name + "_masked"
             graph.node.append(
-                helper.make_node("Where", ["keep", node.input[0], "excluded"], [name])
+                helper.make_node("Where", [keep, node.input[0], "excluded"], [name])
             )
             node.input[0] = name
         graph.node.append(node)
@@ -44,4 +81,10 @@ def add_mask(model):
 
 
 if __name__ == "__main__":
-    onnx.save(add_mask(onnx.load("world.onnx")), "world-mask.onnx")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--independent", action="store_true")
+    args = parser.parse_args()
+    onnx.save(
+        add_mask(onnx.load("world.onnx"), independent=args.independent),
+        "world-blocks.onnx" if args.independent else "world-mask.onnx",
+    )
