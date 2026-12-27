@@ -32,6 +32,51 @@ def fixture():
 
 
 class GenerationTest(unittest.TestCase):
+    def test_rejected_holdout_evidence(self):
+        root = Path(__file__).parent / "results" / "deployment"
+        with (root / "cases.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        with (root / "binding.csv").open() as stream:
+            bindings = list(csv.DictReader(stream))
+        images = {row["image"] for row in rows}
+        with (root.parent / "generations" / "cases.csv").open() as stream:
+            self.assertTrue(
+                images.isdisjoint(row["image"] for row in csv.DictReader(stream))
+            )
+        self.assertEqual(len(images), 64)
+        self.assertEqual(len(rows), 768)
+        self.assertEqual(
+            {(row["tag"], row["image"], row["case"]) for row in rows},
+            {(tag, image, case) for tag in TAGS for image in images for case in CASES},
+        )
+        status = json.loads((root / "holdout.json").read_text())
+        self.assertEqual(status["dense"], {"numeric": 110})
+        self.assertEqual(
+            status["deployment"], {"score": 2, "final_0.15": 2, "final_0.001": 2}
+        )
+        rejected = [row for row in rows if row["deployment"]]
+        self.assertEqual(len(rejected), 2)
+        self.assertEqual({row["image"] for row in rejected}, {"323496", "301421"})
+        for row in rejected:
+            self.assertEqual((row["tag"], row["case"]), ("yoloe26", "all"))
+            self.assertGreater(float(row["score"]), 0.0001)
+            for floor in ("0.15", "0.001"):
+                self.assertEqual(row["score"], row["final_score_" + floor])
+        expected = {
+            (row["tag"], row["image"]): row["output"]
+            for row in rows
+            if row["case"] == "all"
+        }
+        for entry in bindings:
+            tag = entry["tag"]
+            self.assertEqual(expected.pop((tag, entry["image"])), entry["output"])
+            self.assertEqual(int(entry["host_bytes"]), 28 * int(entry["count"]))
+            self.assertEqual(
+                traffic(tag, int(entry["candidates"]), int(entry["host_bytes"])),
+                (int(entry["raw_bytes"]), int(entry["payload_estimate"])),
+            )
+        self.assertFalse(expected)
+
     def test_endpoint_geometry(self):
         left = [{"bbox": [offset, 0, 10, 10], "category_id": 3} for offset in (0, 2)]
         right = [
