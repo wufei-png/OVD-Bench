@@ -1,6 +1,78 @@
-# Reproduce the OVD-Bench T4 experiments
+# Reproduce the OVD-Bench experiments
 
-For v1.16 use the [frozen val2017 collection protocol](V1_16_PROTOCOL.md#execution-record-and-replay) and [paired analysis commands](PAIRED.md#reproduction).
+For public CPU verification, use a full clone and the pinned dependencies and commands in [CPU checks](.github/workflows/check.yml). Run `python tools/check_replay.py` at the repository root to check ancestry, public identities and frozen sources. Run `python tools/retention.py` to recompute the [cross-version review](REVIEW.md) from compact ledgers. The [Docker workflow](#docker) below covers the original T4 benchmarks.
+
+## Frozen archive replay
+
+Use the **collection commit** for the original experiment and the **replay checkout** for later analysis scripts. These are Git commits. Run the historical scripts from their own trees. The v1.16 [assignment check](model/native/paired.py) compares the original manifest, `val_nms.so` and 23 source digests. v1.18 consumes that identity. The merged runtime changes `open_runtime.py`, `path_b.py` and `val_score.py` for v1.17 and correctly rejects the old archive with `Run identity changed`. Preserve the original hashes, binary and identity file.
+
+| Record | Collection commit | Replay checkout and instructions |
+|---|---|---|
+| v1.16 [paired](V1_16_PROTOCOL.md#execution-record-and-replay) | `8dd185a0d3e79868ef4cac059f9fdc8fdfc2c0df` | `f4fa2c5` includes the [primary reports](PAIRED.md#reproduction) and [A1 decoder replay](V1_16_REVIEW.md#reproduction). |
+| v1.17 rejected gates and trace | `fb78a38` D64, `4f87116` drift, `dc14fd5` holdout, `541809c` trace report | [D64](V1_17_D64.md), [drift](V1_17_DRIFT_RESULTS.md), [holdout](V1_17_HOLDOUT.md) and [trace with public revision map](V1_17_SCORE_TRACE.md#revision-map). Check the staged trace script digest. The original private IDs in that map are provenance. |
+| v1.17 [independent L4 endpoints](V1_17_ENDPOINTS.md) | `10cb6545d4efb105943897353a1a3429dc64c3ac` | `2b18e31` includes [endpoint results](V1_17_RESULTS.md#audit-and-reproduction) and [budget replay](V1_17_BUDGET.md#reproduction). |
+| v1.18 [four-block and vocabulary runs](V1_18_PROTOCOL.md#collection-and-sealed-replay) | `e810ea9e8c3875ef4e7dad9c393d29d5924977ef` | `6c0e309` includes [phases A/B](INVARIANCE.md#cost-and-replay), [Empty](EMPTY.md) and both extensions. |
+| v1.18 [D64](BLANK.md#verification-and-replay) and [R4936](BLANK_FULL.md#evidence-and-replay) | `efa648828a7031d51312720e978f72cf60bb3174` and `c888e4f7948e6b184d0c2ddb89828938edc5206c` | `6c0e309` also includes [closure](V1_18_REVIEW.md#cpu-verification). `EMPTY.md` is a hashed pre-run input. Later reports record completion. |
+
+Start in the integrated repository with the [study Python environment](#padding-and-batch-study-environment). The following Bash commands use fresh detached worktrees. Set absolute paths for `INPUT16` and `INPUT17` (original staged inputs), `ARCHIVE` (v1.16), `ENDPOINT` (sealed endpoint01), `RUN18` (v1.18 A/B), `PILOT` (D64) and `EXTENSION` (R4936). Use read-only originals. For commands writing into a run, use a writable scratch copy with independent output files. Keep the attached checkouts and private evidence outside the tracked results.
+
+```bash
+REPORT="$PWD"
+FRESH=$(mktemp -d)
+C16="$FRESH/paired"
+C17="$FRESH/endpoint"
+C18="$FRESH/padding"
+git worktree add --detach "$C16" f4fa2c5ba5c9136c759f8ae40ddcd4d3e5cccc13
+git worktree add --detach "$C17" 2b18e3192bfcc177479e978408d1e996e9656aa7
+git worktree add --detach "$C18" 6c0e309505b01e9b3e47bcb1911641a5f2f29d3c
+replay() (
+    code=$1
+    cd "$2" || exit 1
+    shift 2
+    export PYTHONPATH="$code:$code/model:$code/model/native:$code/tools"
+    export PROMPTS=80 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=''
+    python "$@"
+)
+```
+
+For the full reports follow the linked instructions at the listed checkouts. The A1 review and four-mask score pass below write fresh outputs. `EP_COPY` and `AB_COPY` denote scratch copies of the sealed endpoint and A/B runs. Retain the original seals and payloads. Verify `complete.json` and `timing.jsonl` against [endpoint provenance](results/endpoints/provenance.json) and staged inputs against [inputs.sha256](results/endpoints/inputs.sha256) first.
+
+```bash
+replay "$C16" "$INPUT16" "$C16/tools/paired_cross.py" "$ARCHIVE" "$FRESH/review"
+replay "$C16" "$INPUT16" "$C16/tools/paired_overlap.py" "$FRESH/review" --run "$ARCHIVE"
+replay "$C16" "$INPUT16" "$C16/tools/paired_response.py" "$FRESH/review"
+diff -qr "$C16/results/review" "$FRESH/review"
+
+for step in deployment_quality deployment_timing endpoint_stats endpoint_labels endpoint_replay
+do
+    replay "$C17" "$INPUT17" "$C17/model/native/$step.py" "$EP_COPY" || exit 1
+done
+replay "$C17" "$C17" "$C17/tools/endpoint_budget.py"
+git -C "$C17" diff --exit-code -- results/endpoints/budget
+
+replay "$C18" "$INPUT16" "$C18/tools/padding_analysis.py" "$AB_COPY" "$ARCHIVE" A
+replay "$C18" "$INPUT16" "$C18/tools/padding_analysis.py" "$AB_COPY" "$ARCHIVE" B
+SCORE="$FRESH/score"
+replay "$C18" "$INPUT16" "$C18/tools/blank_score.py" "$RUN18" "$ARCHIVE" "$PILOT" "$EXTENSION" "$SCORE"
+replay "$C18" "$C18" "$C18/tools/blank_close.py" "$SCORE" "$FRESH/closure"
+diff -qr "$C18/results/closure" "$FRESH/closure"
+```
+
+For the new [retention tables](REVIEW.md#reproduction), run the integrated extractor against each historical decoder. The last command also works with the original sealed four-mask score directory. For Zero use the full A1 Zero shards and the Mask/Zero score ledgers. The support audit needs the unfiltered 300 ranks in the endpoint quality archive.
+
+```bash
+EXTRACT="$REPORT/tools/retention_inputs.py"
+replay "$C16" "$INPUT16" "$EXTRACT" zero "$ARCHIVE" "$FRESH/zero.csv"
+replay "$C17" "$INPUT17" "$EXTRACT" upgrade "$ENDPOINT" "$FRESH/upgrade.csv"
+replay "$C17" "$INPUT17" "$EXTRACT" support "$ENDPOINT" "$FRESH/support.csv"
+replay "$C18" "$INPUT16" "$EXTRACT" empty "$SCORE" "$FRESH/empty.csv"
+for name in zero upgrade support empty
+do
+    cmp "$REPORT/results/retention/$name.csv" "$FRESH/$name.csv" || exit 1
+done
+```
+
+**Integration verification, December 27, 2026.** CPU checks covered v1.16's 450 sealed shards and 50 score manifests, the A1 review, v1.17 gate evidence and endpoint quality, timing and budgets, v1.18 A/B, Empty, D64, R4936 and closure. Matched identities, counts, verdicts and score seals reproduced. Across hosts the three-image FP64 trace decomposition differed in the `arithmetic` residual by at most 1.07 × 10⁻¹⁴, within the existing 10⁻¹¹ check. Two `omit_one_max` correlations in `results/empty/risk.csv` differed by about 1.11 × 10⁻¹⁶. The original reporting environment reproduced the published tables. Keep published values and check numerical diagnostics separately from exact identity, rank, decision and seal comparisons. GPU timings and detector observations come from the original runs.
 
 ## Docker
 
