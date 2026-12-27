@@ -1,6 +1,6 @@
-# Proposed study · two deployed ORT endpoints
+# Frozen study · two deployed ORT endpoints
 
-**Pending approval. No collection has started.** Both native-equivalence
+**Approved independently of native parity.** Both native-equivalence
 studies ended in rejection. Their gates and reports remain in place.
 The estimand here is the difference a caller sees when switching between
 two specific deployed configurations, not a proxy for native accuracy,
@@ -9,7 +9,7 @@ required, these deployments do not qualify.
 
 ## Scope and integrity
 
-After approval, freeze a separate endpoint-only entry point and offline
+Use a separate endpoint-only entry point and offline
 analysis before collection. Do not call either failed gate with a bypass,
 retune, change providers or reclassify the holdout. Keep the original graph,
 checkpoint, prompt, encoder, filter, input, environment and code digests.
@@ -65,11 +65,39 @@ Publish native failures beside the endpoint results. Do not characterize
 the endpoint delta as a measured effect of export drift: a two-endpoint
 comparison cannot separate export, detector, vocabulary and decoder effects.
 
+## Analysis lock
+
+Run `endpoint_run.py RUN` once with externally verified STUDY_UUID and
+STUDY_SEAL as in the collection plan. Require endpoint.json and recheck
+the seal before offline deployment_quality.py, deployment_timing.py and
+endpoint_stats.py (same RUN argument, from the staged input directory).
+Timing rows include both rounds in ns, a/b denoting rounds 0/1, not order.
+Cross-check counts and final bytes including warm-ups against quality replay.
+
+Retain sorted image/category/GT keys and matched location (v8s) or zero-based
+output rank (26s), -1 for a miss, at all ten IoUs .50:.05:.95. Use v1.16
+paired image percentile bootstrap at .15 in manifest order: 2,000 pooled AP
+reconstructions (11602, verify point AP within 1e-6 pp and common class
+support), 10,000 draws (11601) for GT loss, gain and net / eligible GT,
+loss / v8s hits and FP change / image. Intervals are marginal, descriptive,
+not simultaneous guarantees. Categories use all 5,000 images as exposure;
+filled/unfilled strata use their own image totals. No rank-to-location
+replacement metric. Score deltas use all matched pairs, before maxDets.
+
+Count distinct classes beyond the first per identical padded 26s xyxy
+tuple above each floor, not assumed anchor IDs or false positives.
+Separately count rows past 100 per image/category after clipping, before
+ignore handling. No attribution of lost GT to these counts. Only
+`endpoint_case.py TRACE OUTPUT` replays the already archived 211674
+dense tensors with and without global truncation at .001, retaining
+maxDets and ignore rules. No new dense output or decoder arm; defer
+systematic ablation to v1.19.
+
 ## Budget
 
 10,000 quality + 20,000 timed + 1,500 warm-up calls, plus untimed placement
 and integrity checks. Reserve 0.5–1.25 L4 hours for the paired pass plus
 0.1–0.25 for setup/checks, 0.25–1 CPU hour for scoring, and 10–16 GiB scratch
 in addition to staged inputs and dependencies. Keep at least 10 GiB free.
-Planning estimates only; no L4 timing was collected. Excludes implementation,
+Planning estimates only. Excludes implementation,
 queueing and transfer. No new native gate or diagnostic sweep.

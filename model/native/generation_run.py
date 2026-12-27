@@ -199,17 +199,23 @@ def collect(folder, items, nets, workspace):
         host = load_image(item)
         payload = {}
         for tag, net in nets.items():
-            upload(net.image, host)
-            rows = net.final(workspace)
-            raw = net.output.numpy()
-            if net.ranked:
-                payload["ranked"] = raw
-                verify_bound(tag, raw, rows)
-            else:
-                verify_bound(tag, raw, rows, workspace.select(net.output, 80))
-                payload["dense"], payload["labels"] = winners(raw[0], 80)
-            expected[tag, item["id"]] = hashed(rows)
-            payload[tag] = rows
+            try:
+                upload(net.image, host)
+                rows = net.final(workspace)
+                payload[tag] = rows
+                raw = net.output.numpy()
+                if net.ranked:
+                    payload["ranked"] = raw
+                    verify_bound(tag, raw, rows)
+                else:
+                    require(raw.shape == (1, 84, 33600), "Dense shape")
+                    verify_bound(tag, raw, rows, workspace.select(net.output, 80))
+                    payload["dense"], payload["labels"] = winners(raw[0], 80)
+                expected[tag, item["id"]] = hashed(rows)
+            except Exception:
+                np.savez(folder / "failure.npz", image=item["id"], tag=tag, **payload)
+                np.save(folder / "raw.npy", net.output.numpy())
+                raise
         np.savez(quality / f"{item['id']}.npz", **payload)
         if index % 100 == 0:
             print("quality", index + 1, flush=True)
@@ -224,11 +230,23 @@ def collect(folder, items, nets, workspace):
             for slot in range(-3, 40):
                 index = slot if slot >= 0 else slot + 3
                 number = group[index]["id"]
-                upload(net.image, images[index])
-                start = perf_counter_ns()
-                rows = net.final(workspace)
-                elapsed = perf_counter_ns() - start
-                require(hashed(rows) == expected[tag, number], "Timed output drift")
+                rows = None
+                try:
+                    upload(net.image, images[index])
+                    start = perf_counter_ns()
+                    rows = net.final(workspace)
+                    elapsed = perf_counter_ns() - start
+                    require(hashed(rows) == expected[tag, number], "Timed output drift")
+                except Exception:
+                    np.savez(
+                        folder / "failure.npz",
+                        image=number,
+                        tag=tag,
+                        call=calls,
+                        rows=[] if rows is None else rows,
+                    )
+                    np.save(folder / "raw.npy", net.output.numpy())
+                    raise
                 log.write(
                     json.dumps(
                         dict(

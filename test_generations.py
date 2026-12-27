@@ -1,6 +1,7 @@
 """CPU fixtures for the two YOLOE output contracts."""
 
 import csv
+import importlib.util
 import json
 import unittest
 from pathlib import Path
@@ -9,9 +10,9 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from check_generations import compare, inspect_pair, remap, selection
-from deployment_quality import geometry
+from deployment_quality import geometry, multiplicity, trims
 from deployment_run import audit, gt_delta
-from deployment_timing import association, traffic
+from deployment_timing import association, paired, traffic
 from drift_review import CONTROLS, PAIRS, difference
 from generation_run import CASES, TAGS, schedule, verify_bound, verify_records
 from generation_review import public_row, summarize
@@ -33,6 +34,39 @@ def fixture():
 
 
 class GenerationTest(unittest.TestCase):
+    def test_endpoint_limits(self):
+        _, rows = fixture()
+        self.assertEqual(
+            multiplicity(rows[0]),
+            dict(unique_boxes=299, multi_boxes=1, extra_classes=1),
+        )
+        self.assertEqual(
+            trims([{"category_id": 2}] * 100 + [{"category_id": 3}] * 104), {3: 4}
+        )
+
+    def test_latency_estimands(self):
+        times = np.tile(
+            np.array([[1, 2, 4, 8], [8, 4, 2, 1]])[:, None, None, :], (1, 2, 125, 1)
+        )
+        result = paired(times)
+        self.assertEqual(result["diff_p95"], [0, 0, 0])
+        self.assertEqual(result["delta_p95"], [7, 7, 7])
+
+    @unittest.skipUnless(importlib.util.find_spec("pycocotools"), "needs COCO")
+    def test_endpoint_outcomes(self):
+        from endpoint_stats import outcomes
+
+        first = np.full((2, 13), -1)
+        second = first.copy()
+        first[0, 3:] = 0
+        second[:, 10] = 42
+        result = outcomes(first, second).sum(0)
+        np.testing.assert_array_equal(result[7], [1, 0, 1, 0])
+        np.testing.assert_array_equal(result[9], [0, 1, 0, 1])
+        second[1, 2] = 1
+        with self.assertRaises(ValueError):
+            outcomes(first, second)
+
     def test_stride16_evidence(self):
         root = Path(__file__).parent / "results"
         with (root / "deployment" / "cases.csv").open() as source:

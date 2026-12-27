@@ -1,13 +1,14 @@
 """Validate the timed schedule and estimate endpoint payload, not PCIe traffic."""
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
 import numpy as np
 
 from generation_run import TAGS, schedule
-from paired import digest, require, write_json
+from paired import digest, require, table, write_json
 
 
 def traffic(tag, candidates, final_bytes):
@@ -63,10 +64,14 @@ def paired(times):
     delta = times[1] - times[0]
 
     def stats(index):
+        left, right = [
+            np.percentile(endpoint[:, index], [50, 95]) for endpoint in times
+        ]
         return np.array(
             [
-                *np.percentile(times[0][:, index], [50, 95]),
-                *np.percentile(times[1][:, index], [50, 95]),
+                *left,
+                *right,
+                *(right - left),
                 *np.percentile(delta[:, index], [50, 95]),
                 delta[:, index].mean(),
             ]
@@ -81,6 +86,8 @@ def paired(times):
         "v8_p95",
         "26_p50",
         "26_p95",
+        "diff_p50",
+        "diff_p95",
         "delta_p50",
         "delta_p95",
         "delta_mean",
@@ -98,6 +105,9 @@ def analyze(folder, items):
         and complete["timing"] == digest(folder / "timing.jsonl"),
         "Timing seal",
     )
+    with (folder / "geometry-0.15.csv").open() as stream:
+        quality = {int(row["image"]): row for row in csv.DictReader(stream)}
+    require(len(quality) == len(items) == 5000, "Missing image pairs")
     values = np.empty((2, 2, 125, 40, 5), np.int64)
     with (folder / "timing.jsonl").open() as stream:
         for repeat, block, tag in schedule():
@@ -114,6 +124,22 @@ def analyze(folder, items):
                 )
                 count, final = row["candidates"], row["host_bytes"]
                 raw, payload = traffic(tag, count, final)
+                reference = quality[image]
+                require(
+                    (count, final)
+                    == (
+                        int(
+                            reference[
+                                "v8_candidates" if tag == TAGS[0] else "ranked_final"
+                            ]
+                        ),
+                        28
+                        * int(
+                            reference["v8_final" if tag == TAGS[0] else "ranked_final"]
+                        ),
+                    ),
+                    "Quality vs timing",
+                )
                 if slot >= 0:
                     values[TAGS.index(tag), repeat, block, slot] = (
                         row["ns"],
@@ -123,6 +149,26 @@ def analyze(folder, items):
                         final,
                     )
         require(not stream.read(), "Extra calls")
+    table(
+        folder / "times.csv",
+        (
+            dict(
+                image=item["id"],
+                block=index // 40,
+                v8_a=left[0],
+                v8_b=left[1],
+                ranked_a=right[0],
+                ranked_b=right[1],
+            )
+            for index, (item, left, right) in enumerate(
+                zip(
+                    items,
+                    *values[..., 0].reshape(2, 2, -1).transpose(0, 2, 1),
+                    strict=True,
+                )
+            )
+        ),
+    )
     times = values[..., 0] / 1e6
     output = dict(ms=paired(times))
     for index, tag in enumerate(TAGS):

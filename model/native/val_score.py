@@ -109,14 +109,15 @@ def metrics(metric):
 
 
 class Pool:
-    def __init__(self, truth, ids, categories):
+    def __init__(self, truth, ids, categories, thresholds=(0, 5)):
         self.truth = truth
         self.ids = sorted(ids)
         self.categories = categories
         self.seen = set()
         self.records = {}
         self.ledger = {}
-        self.false = defaultdict(lambda: [0, 0])
+        self.thresholds = tuple(thresholds)
+        self.false = defaultdict(lambda: [0] * len(self.thresholds))
         self.metric = None
 
     def add(self, ids, predictions):
@@ -139,9 +140,9 @@ class Pool:
                     metric.cocoDt.anns[int(matches[thr, index])]["location"]
                     if matches[thr, index]
                     else -1
-                    for thr in (0, 5)
+                    for thr in self.thresholds
                 ]
-            for column, thr in enumerate((0, 5)):
+            for column, thr in enumerate(self.thresholds):
                 accepted = ~record["dtIgnore"][thr]
                 matched = record["dtMatches"][thr] != 0
                 require(
@@ -181,11 +182,11 @@ class Pool:
     def save(self, path, bootstrap):
         matches = np.array(
             [(*key, *value) for key, value in sorted(self.ledger.items())], np.int64
-        ).reshape(-1, 5)
+        ).reshape(-1, 3 + len(self.thresholds))
         fp = np.array(
             [(*key, *value) for key, value in sorted(self.false.items()) if any(value)],
             np.int64,
-        ).reshape(-1, 4)
+        ).reshape(-1, 2 + len(self.thresholds))
         payload = dict(matches=matches, fp=fp)
         if bootstrap:
             for category in self.categories:

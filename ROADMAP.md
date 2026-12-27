@@ -77,11 +77,11 @@ YOLOE remains the primary model family. YOLO-World provides a text path where th
 
 ### v1.17 · YOLOE-26 contract first
 
-The [frozen protocol](V1_17_PROTOCOL.md) moves this study to one dedicated L4. The [D64 run](V1_17_D64.md) passed for 26s but rejected v8s on dense box error. The paired comparison remains blocked.
+The [frozen protocol](V1_17_PROTOCOL.md) moves this study to one dedicated L4. The [D64 run](V1_17_D64.md) passed for 26s but rejected v8s on dense box error. The native-equivalent paired comparison remains blocked.
 
 The [v8s diagnostic](V1_17_DRIFT_RESULTS.md) reproduced the rejection and found stable detection sets and GT assignments on selected cases, not dense equivalence. The [separate deployment protocol](V1_17_DEPLOYMENT.md) also [rejected collection](V1_17_HOLDOUT.md): 26s exceeded the score limit on two retained detections in the independent holdout. Do not retry or tune on this sample.
 
-The [three-image score trace](V1_17_SCORE_TRACE.md) closes the numerical investigation without changing either verdict. The [ORT endpoint study](V1_17_ENDPOINTS.md) is a separate proposal pending approval, not a continuation of either rejected collector.
+The [three-image score trace](V1_17_SCORE_TRACE.md) closes the numerical investigation without changing either verdict. The [ORT endpoint study](V1_17_ENDPOINTS.md) is independently approved, not a continuation of either rejected collector.
 
 1. Start with the [text-prompted `yoloe-26s-seg.pt`](https://docs.ultralytics.com/models/yoloe/) and record the checkpoint, encoder, code and export digests. The [current exporter](model/native/vocab_export.py) accepts the v8 segmentation head by exact type. The [pinned upstream head](https://github.com/ultralytics/ultralytics/blob/v8.4.23/ultralytics/nn/modules/head.py) also has `YOLOESegment26`, one-to-one branches, top-k selection and text fusion. Give 26 its own adapter. Verify the loaded branch, prompt embedding stage, box convention, mask removal, score layout, cap and class assignment. A ranked end-to-end output must bypass the dense selector and second NMS.
 2. On D64, compare native FP32 with exported FP32 before and after selection. Try K=1/5/80, reverse the five prompts with inverse mapping, replace a word at fixed shape and restore the original in the same session. Require an effective replacement, repeatability on restoration, exact IDs after remapping away from ties, and numeric tolerances frozen before testing. Exclude spare channels before any top-k. Record ties and cap crossings separately. If the text input is fused or stale, stop the runtime-prompt claim. A verified fixed vocabulary can still qualify for a labeled static comparison.
