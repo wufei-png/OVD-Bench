@@ -79,6 +79,8 @@ On all 5,000 images we compared four box and five score planes at 33,600 locatio
 
 **Changing width crossed decisions even within tolerance.** The dynamic graph produced [128 label flips](results/invariance/width.csv) on 125 images. All were below cutoff, with a maximum winning score of 0.0011831522. Three other images changed candidate rank alone. Six flips occurred on images wholly inside both limits. On image `450100`, location `23142`, `bottle` at `1.1920929e−7` became `person` at zero. The largest score and coordinate changes on that image were `4.77e−7` and `0.000794`. Across the full manifest the maxima were `3.26e−5` and `0.028534`. Dynamic W=5 changes both graph and shape, outside the fixed-width prediction. This comparison does not isolate the responsible kernel.
 
+At the lower 0.001 cutoff the [width flip on image 456559](EMPTY.md#two-corrections-to-the-original-reading) entered the candidate set under two different classes. Both candidates were suppressed, by different parents. Candidate agreement at 0.15 does not extend to 0.001.
+
 ### Match and accuracy effects
 
 We applied the inclusive 0.15 cutoff, stable class-aware NMS at 0.45, restoration to original coordinates and COCOeval with maxDets 100. Masked TP / FP were 9,443 / 6,405 at IoU 0.50 and 7,594 / 8,123 at 0.75. Changes below are relative to those baselines. AP uses the full COCO IoU sweep and is in points.
@@ -94,11 +96,15 @@ We applied the inclusive 0.15 cutoff, stable class-aware NMS at 0.45, restoratio
 * **Encoded blank.** At 0.50 it lost 55.84% of reference hits, including 4,482 people. The loss rate per eligible annotation was 33.83% (paired image bootstrap 95% interval 32.56–35.14%). It reduced total FP while increasing book FP by 132. See the [per-class counts and intervals](results/invariance/counts.csv) and [individual events](results/invariance/events.csv). Category `0` pools the five classes. Empty event groups have blank interval endpoints.
 * **Dynamic W=5.** Matched locations and FP agreed at both IoUs despite the dense changes. The small AP difference survives [unsharded replay](results/invariance/audit.csv). The [floor check](results/invariance/ap.csv) on the first 256 images raised masked AR100 from 59.44 to 62.03 when the cutoff fell from 0.001 to 0.0001. Even the lower full-run cutoff limits recall.
 
+The [Empty decoder replay](EMPTY.md) follows all 5,273 lost annotations to 0.001. It finds 5,033 recoveries, 4,124 at different locations, and 1,437 new relative losses as Mask also gains recall.
+
 For this fixed graph, repeating a row is the simplest tested way to preserve the masked result while admitting all rows. This conclusion requires excluding spare classes from selection. We tested one new vocabulary on reused images, with internal probes on the first 64 only. Other vocabulary orders, distractors, precisions, implementations and datasets remain open.
 
 ## Cost and replay
 
 The [frozen collection](results/invariance/identity.json) ran on December 26, 2026 from 14:26:08 to 15:33:33 UTC on one Tesla T4 (driver 570.133.07, ORT 1.20.2, TF32 off, cuDNN `HEURISTIC`). A took 832 s through sealing for 6,664 calls. B took 3,186 s for 30,320 calls. The total host window of 67 min 25 s includes setup and A scoring. The run retained about 21.8 GiB. Separate CPU scoring of B took 225 s and the decoder and unsharded checks took another 191 s. [Graph and run digests](results/invariance/evidence.json) include first-call placement. Fixed graphs recorded 249 CUDA nodes. The dynamic graph recorded 252 CUDA and 17 CPU nodes.
+
+**Order confound.** Mask ran first on 834 images (35.996 ms median) and immediately after dynamic W=5 on the other 4,166 (42.498 ms). The [predecessor split](results/empty/timing.csv) rules out reading the pooled difference as the isolated overhead of masking. The schedule cannot separate configuration, position and predecessor effects.
 
 | Median cost | Feed preparation (µs) | Bound detector (ms) | Full readback (ms) |
 |---|---:|---:|---:|

@@ -14,7 +14,8 @@ jobs:
       - run: python -m compileall -q model run.py && PYTHONPATH=model:model/native python -m unittest test_core model.native.test_attention test_research test_padding
       - run: |
           python -m unittest test_paired_results test_paired_review test_invariance
-          export PYTHONPATH=model:model/native
+          export PYTHONPATH=model:model/native:tools
+          python -m unittest test_empty
           python tools/paired_overlap.py results/review
           python tools/paired_response.py results/review
           git diff --exit-code -- results/review
