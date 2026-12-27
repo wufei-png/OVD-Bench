@@ -84,7 +84,8 @@ boundary, schedule or matrix.
 
 ## Audit trail
 
-Frozen code `be32a9e7aa7c7b90accea381c34f472bd5e9f52a`; private seal SHA-256
+Frozen code `dc14fd5e8a77e8faa6f0032fab47996f5f2c423d` in the [redacted history](V1_17_SCORE_TRACE.md#revision-map)
+(identical tree); private seal SHA-256
 `9daa32d7362c7377bf0434dc61e94ee016d795603c950ab1dc79a224382789b6`.
 All 5,000 JPEG hashes matched before opening the holdout. Seal verification
 passed before and after validation. Same full L4 as D64, 23,034 MiB, driver

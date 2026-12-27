@@ -100,7 +100,8 @@ on these cases.
 ## Reproduction and next decision
 
 Run 2026-12-27, [design](V1_17_DRIFT.md) and code
-`d53fe4bdbe296d103065fd0be0003a26aa5e5917`. Private freeze SHA-256
+`4f871167a8787a09d7ca93348fd17a83d825ea04` in the [redacted history](V1_17_SCORE_TRACE.md#revision-map).
+Only a host label in the design document differs from the original revision. Private freeze SHA-256
 `e7d541ae3384d29c3bd097392c1f3f4820a72a7bf6d7cec3703d3af4050950a8`
 verified before and after. Same L4 UUID as D64, 23,034 MiB, driver 570.133.07,
 same CUDA 12.1, cuDNN 9.1.0.70, ORT 1.20.2, Torch 2.10.0+cpu, four threads.

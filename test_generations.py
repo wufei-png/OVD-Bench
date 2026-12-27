@@ -16,6 +16,7 @@ from drift_review import CONTROLS, PAIRS, difference
 from generation_run import CASES, TAGS, schedule, verify_bound, verify_records
 from generation_review import public_row, summarize
 from open_runtime import Runtime, ranked_rows
+from score_review import decompose, sigmoid
 
 
 def fixture():
@@ -32,6 +33,72 @@ def fixture():
 
 
 class GenerationTest(unittest.TestCase):
+    def test_stride16_evidence(self):
+        root = Path(__file__).parent / "results"
+        with (root / "deployment" / "cases.csv").open() as source:
+            cases = [
+                row
+                for row in csv.DictReader(source)
+                if row["tag"] == "yoloe26" and row["case"] == "all"
+            ]
+        selected = sorted(cases, key=lambda row: float(row["score"]), reverse=True)[:3]
+        with (root / "score_trace" / "peaks.csv").open() as source:
+            peaks = list(csv.DictReader(source))
+        with (root / "score_trace" / "channels.csv").open() as source:
+            channels = list(csv.DictReader(source))
+        for case, peak in zip(selected, peaks, strict=True):
+            self.assertEqual(case["image"], peak["image"])
+            self.assertEqual(float(case["score"]), abs(float(peak["error"])))
+            self.assertEqual(
+                int(case["score_anchor"]),
+                25600 + 80 * int(peak["row"]) + int(peak["column"]),
+            )
+            rows = [row for row in channels if row["image"] == peak["image"]]
+            self.assertEqual([int(row["label"]) for row in rows], list(range(80)))
+            for row in rows:
+                delta = float(row["cuda_logit"]) - float(row["native_logit"])
+                total = sum(
+                    float(row[key])
+                    for key in ("input_feature", "projection", "text", "arithmetic")
+                )
+                self.assertAlmostEqual(total, delta, places=10)
+                self.assertGreater(delta * float(row["input_feature"]), 0)
+                self.assertLess(
+                    abs(
+                        float(row["exported"])
+                        - float(row["native"])
+                        - float(row["sigmoid_delta"])
+                    ),
+                    1e-7,
+                )
+        matches = json.loads((root / "score_trace" / "matches.json").read_text())
+        for floor in ("0.15", "0.001"):
+            for side in ("native", "exported"):
+                racket = matches["323496"][floor][side]
+                self.assertEqual(racket["hits"], [0.85])
+                self.assertEqual(racket["owner_rank"][7], racket["rank"])
+
+    def test_score_mechanism(self):
+        np.testing.assert_allclose(
+            sigmoid(np.array([-np.log(3), 0, np.log(3)])), [0.25, 0.5, 0.75]
+        )
+        data = dict(
+            native_visual=np.array([1, 0]),
+            hybrid=np.array([2, 0]),
+            cuda_visual=np.array([2, 1]),
+            native_text=np.eye(2),
+            cuda_text=np.eye(2)[::-1],
+            native_logits=np.array([1, -1]),
+            cuda_logits=np.array([1.01, 3]),
+        )
+        parts, first, last = decompose(data, dict(log_scale=np.log(2), bias=-1))
+        np.testing.assert_allclose(parts["input_feature"], [2, 0])
+        np.testing.assert_allclose(parts["projection"], [0, 2])
+        np.testing.assert_allclose(parts["text"], [-2, 2])
+        np.testing.assert_allclose(parts["arithmetic"], [0.01, 0])
+        np.testing.assert_allclose(first, [0, 0])
+        np.testing.assert_allclose(last, [-0.01, 0])
+
     def test_rejected_holdout_evidence(self):
         root = Path(__file__).parent / "results" / "deployment"
         with (root / "cases.csv").open() as stream:
