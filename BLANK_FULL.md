@@ -109,6 +109,8 @@ A third case emerged from the partition. On **271116**, chair 382162 at both IoU
 
 A GT can enter several cells. **43.10%** of R4936 GT with an endpoint-loss interval have an exception somewhere, but most such intervals are narrow: median widths .000116 for 00 and .000092 for 11, vs .26777 for 01. This explains the difference from the fixed operating point. [Widths](results/blank-full/widths.csv) give equal weight to linear cutoff distance, not a probability distribution over users' thresholds. The widest strict-IoU exceptions need not be narrow: on 412286, suppression removes a .82776 match even at .001.
 
+The [post hoc closing review](V1_18_REVIEW.md) counts at most 11 exceptions at any single shared cutoff on R4936 for each IoU. It also compares threshold calibration with excluding blanks from block 12.
+
 ## Evidence and replay
 
 One T4, ORT 1.20.2 FP32, TF32 off, HEURISTIC, 1280², B=1. [Collection](tools/blank_extend.py) used 19,744 ordinary calls and no new probes or shared calls. Collector time was 1,915 s (31 min 55 s), of which 764 s was synchronized bound inference. The sealed extension occupies 22.25 GiB. [CPU replay](tools/blank_score.py) took 268 s; the first paired [summary](tools/blank_summary.py) took 181 s on a separate host. All validity checks passed. Neither the old archives nor the frozen D64 protocol was rewritten.

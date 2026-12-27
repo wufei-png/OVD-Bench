@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**[v1.18 is complete](INVARIANCE.md).** It follows the [v1.16 paired study](PAIRED.md) and its [independent review](V1_16_REVIEW.md). The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements.
+**[v1.18 is complete](V1_18_REVIEW.md).** It follows the [v1.16 paired study](PAIRED.md) and its [independent review](V1_16_REVIEW.md). The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements.
 
 ## Long-term questions
 
@@ -86,6 +86,8 @@ YOLOE remains the primary model family. YOLO-World provides a text path where th
 **Completed December 26, 2026.** The [results](INVARIANCE.md) cover all four blocks and six vocabulary settings. The [approved protocol and CPU checks](V1_18_PROTOCOL.md) froze the following plan and revised the budget to probe every subset. The [measured cost](INVARIANCE.md#cost-and-replay) was 67 min 25 s on the T4 host.
 
 The [offline Empty review](EMPTY.md) separates score, class, ranking, suppression and localization effects. The [D64 pilot](BLANK.md) and [four-mask extension](BLANK_FULL.md) completed December 27, 2026. On all 5,000 images, block 12 alone reproduced 5,273/5,273 primary losses. Masking only 12 rescued 5,271 hits but restored just 483 exact predictions. The extension used 19,744 ordinary calls, 31 min 55 s of collector time and 22.25 GiB, with no new probes.
+
+The [closing review](V1_18_REVIEW.md) counts at most 11 simultaneous R4936 exceptions per IoU. At a comparable FP budget, adjusting Empty's threshold recovered only 1,522 of the 5,273 primary losses. Both analyses were post hoc CPU replays.
 
 1. **Diagnostic on known cases.** Use a single World FP32 graph with independent `keep` inputs at 12/15/18/21. Require all-off and all-on spare rows to reproduce the archived A1 endpoints before linking an event. Check uninstrumented parity first. Run the 16 subsets on the union of D64 and the 133 images with any A1 change at score 0.15 and GT IoU 0.50 or 0.75. One image overlaps, giving **196 images and 3,136 calls**. For each object identify sufficient block sets, reversals and interactions. Compare a block toggle with upstream masks held fixed. A shift at a block with no local win can be inherited. This selected sample cannot estimate prevalence.
 2. **Prospective vocabulary check.** Freeze `person, chair, book, bottle, cup` (IDs 1, 62, 84, 44, 47). These add the four most frequent eligible categories outside the original five. The combination is new to this intervention. The images are reused. The [v1.16 scorer](model/native/val_score.py) assumes the first K COCO IDs. For this study, map channels through the ordered ID list before sorting categories for evaluation. Check 15,585 eligible GT and a label permutation fixture. Verify token IDs and embeddings for `""` and `" "` using an isolated encoder path because [prompt validation](model/native/prompts.py) strips whitespace. Keep the deployed input policy unchanged. Merge byte-identical controls.

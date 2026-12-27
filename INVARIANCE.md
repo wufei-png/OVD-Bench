@@ -104,6 +104,8 @@ On the [remaining 4,936 images](BLANK_FULL.md), block 12 alone reproduced all 5,
 
 For this fixed graph, repeating a row is the simplest tested way to preserve the masked result while admitting all rows. This conclusion requires excluding spare classes from selection. We tested one new vocabulary on reused images, with internal probes on the first 64 only. Other vocabulary orders, distractors, precisions, implementations and datasets remain open.
 
+The [closing review](V1_18_REVIEW.md) distinguishes simultaneous exceptions from failures at any cutoff and tests whether adjusting Empty to Mask's FP budget restores the same objects.
+
 ## Cost and replay
 
 The [frozen collection](results/invariance/identity.json) ran on December 26, 2026 from 14:26:08 to 15:33:33 UTC on one Tesla T4 (driver 570.133.07, ORT 1.20.2, TF32 off, cuDNN `HEURISTIC`). A took 832 s through sealing for 6,664 calls. B took 3,186 s for 30,320 calls. The total host window of 67 min 25 s includes setup and A scoring. The run retained about 21.8 GiB. Separate CPU scoring of B took 225 s and the decoder and unsharded checks took another 191 s. [Graph and run digests](results/invariance/evidence.json) include first-call placement. Fixed graphs recorded 249 CUDA nodes. The dynamic graph recorded 252 CUDA and 17 CPU nodes.
