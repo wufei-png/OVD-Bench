@@ -1,5 +1,7 @@
 # Which block makes encoded blanks lose matches?
 
+**Update:** the [separately frozen extension](BLANK_FULL.md) has since covered the remaining 4,936 images. It found two primary rescue failures and a strict-IoU sufficiency failure. The D64 findings and cost proposal below refer to the earlier stage.
+
 **On D64, admitting the blank at block 12 alone reproduced all 40 primary losses. Masking only block 12 rescued all 40 at the original locations, but just four original predictions were byte-identical.** The other three blocks can change the ranking, the NMS parent and even the matching location without changing whether the object is hit.
 
 This is a follow-up to the [5,000-image endpoint replay](EMPTY.md), not another 5,000-image run. The [four-mask protocol](EMPTY.md#proposed-four-mask-test), [collector](tools/blank_run.py) and [scorer](tools/blank_report.py) were frozen at `efa6488` before collection on December 27, 2026. The earlier document records the pre-run state. The outcome was known for the two endpoints, not the two interventions. D64 is the first 64 manifest images, including 22 with no eligible GT. The 40 primary losses are clustered on 15 images (39 people, one bottle); three images account for 19. They are not 40 independent trials.

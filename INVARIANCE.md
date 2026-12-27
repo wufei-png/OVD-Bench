@@ -100,6 +100,8 @@ The [Empty decoder replay](EMPTY.md) follows all 5,273 lost annotations to 0.001
 
 The [D64 four-mask intervention](BLANK.md) holds the encoded blank fixed. Block 12 alone reproduced all 40 primary losses. Masking only 12 recovered every original match location but only four exact predictions. The downstream group changed one low-cutoff match location and two FP counts even with block 12 admitting blanks.
 
+On the [remaining 4,936 images](BLANK_FULL.md), block 12 alone reproduced all 5,233 primary losses, but masking only 12 failed to rescue two. At score .001 and GT IoU .75, one loss required joint admission. [Cutoff partitions](BLANK_FULL.md#exploratory-cutoff-analysis) show why sufficiency at one threshold does not establish it at another.
+
 For this fixed graph, repeating a row is the simplest tested way to preserve the masked result while admitting all rows. This conclusion requires excluding spare classes from selection. We tested one new vocabulary on reused images, with internal probes on the first 64 only. Other vocabulary orders, distractors, precisions, implementations and datasets remain open.
 
 ## Cost and replay
