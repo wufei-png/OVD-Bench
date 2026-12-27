@@ -5,7 +5,35 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 
-from backends import upload
+
+def ranked_rows(raw, count, cutoff=0.15):
+    """Convert ranked xyxy to benchmark xywh. Column zero stores rank."""
+    if (
+        raw.shape != (1, 300, 6)
+        or raw.dtype != np.float32
+        or not np.isfinite(raw).all()
+        or not 1 <= count <= 80
+        or not 0 <= cutoff <= 1
+    ):
+        raise ValueError("Invalid ranked output")
+    boxes = raw[0, :, :4]
+    scores, labels = raw[0, :, 4:].T
+    if (
+        np.any(scores[1:] > scores[:-1])
+        or scores[0] > 1
+        or scores[-1] < 0
+        or np.any(labels != np.floor(labels))
+        or labels.min() < 0
+        or labels.max() >= count
+        or np.any(boxes[:, 2:] < boxes[:, :2])
+    ):
+        raise ValueError("Invalid TopK scores or class IDs")
+    ranks = np.flatnonzero(scores >= np.float32(cutoff))
+    rows = np.empty((len(ranks), 7), np.float32)
+    rows[:, 0], rows[:, 1], rows[:, 2] = ranks, labels[ranks], scores[ranks]
+    left, right = boxes[ranks, :2], boxes[ranks, 2:]
+    rows[:, 3:5], rows[:, 5:] = (left + right) * 0.5, right - left
+    return rows
 
 
 class Runtime:
@@ -13,6 +41,7 @@ class Runtime:
         self.image = image
         self.path = Path(path)
         self.trt = self.path.suffix == ".plan"
+        self.ranked = False
         if self.trt:
             import tensorrt as trt
 
@@ -40,11 +69,25 @@ class Runtime:
                 str(path),
                 opts,
                 providers=[
-                    ("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC", **(provider_options or {})})
+                    (
+                        "CUDAExecutionProvider",
+                        {
+                            "cudnn_conv_algo_search": "HEURISTIC",
+                            **(provider_options or {}),
+                        },
+                    )
                 ],
             )
             if self.session.get_providers()[0] != "CUDAExecutionProvider":
                 raise RuntimeError("CUDA required")
+            outputs = self.session.get_outputs()
+            if len(outputs) != 1:
+                raise ValueError("Expected one production detector output")
+            self.ranked = outputs[0].shape == [1, 300, 6]
+            if self.ranked and [
+                (item.name, item.shape) for item in self.session.get_inputs()
+            ] != [("images", [1, 3, 1280, 1280]), ("text", [1, "classes", 512])]:
+                raise ValueError("Ranked runtime requires a dynamic text graph")
             self.has_text = len(self.session.get_inputs()) >= 2
             self.has_mask = len(self.session.get_inputs()) == 3
         self.count = 0
@@ -65,6 +108,7 @@ class Runtime:
             or text.dtype != np.float32
             or (mask and not self.has_mask)
             or (self.has_mask and capacity != 80)
+            or (self.ranked and (batch != 1 or capacity != count or repeat))
         ):
             raise ValueError("Invalid text shape, capacity or attention mask")
         if (
@@ -75,7 +119,7 @@ class Runtime:
         ):
             return
         self.active = count
-        shape = (batch, 4 + capacity, 33600)
+        shape = (1, 300, 6) if self.ranked else (batch, 4 + capacity, 33600)
         if self.count != capacity:
             self.output = ort.OrtValue.ortvalue_from_shape_and_type(
                 shape, np.float32, "cuda", 0
@@ -85,6 +129,8 @@ class Runtime:
                     (1, capacity, 512), np.float32, "cuda", 0
                 )
         if self.has_text:
+            from backends import upload
+
             host = np.zeros((1, capacity, 512), np.float32)
             host[:, :count] = text
             if repeat:
@@ -133,6 +179,10 @@ class Runtime:
         else:
             self.session.run_with_iobinding(self.io)
             self.io.synchronize_outputs()
+        if self.ranked:
+            if batched:
+                raise ValueError("Ranked runtime requires B=1")
+            return ranked_rows(self.output.numpy(), self.active)
         if batched:
             return workspace.select_batch(self.output, self.active)
         return workspace.select(self.output, self.active)
@@ -141,6 +191,12 @@ class Runtime:
         if self.trt and self.stream:
             self.cuda.cudaStreamDestroy(self.stream)
             self.stream = None
+
+    def final(self, workspace):
+        from postprocess import nms
+
+        rows = self.run(workspace)
+        return rows if self.ranked else nms(rows)
 
 
 def candidates(raw, count):

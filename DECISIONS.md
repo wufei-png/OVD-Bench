@@ -1,5 +1,14 @@
 # Choosing a deployment path
 
+For an [L4 YOLOE upgrade](V1_17_RESULTS.md), compare complete endpoints:
+26s improved AP and coverage at .15 but lost 12.6% of v8s hits at IoU .50
+and raised P95 from 18.681 to 21.734 ms. It permits multiple classes per
+box. Neither endpoint qualified for native interchangeability.
+If thresholds can change, [post hoc five-fold calibration](V1_17_BUDGET.md)
+found 1,125 more hits near the same overall FP count, or 3,720 fewer FP
+near the same hit count. Check class-specific regressions and validate
+the budget independently; these operating points were not timed.
+
 Start with one FP32 reference, the exact ordered words you intend to use and representative images. Save the labels, scores and boxes. Specify whether the service budget ends at ordered candidates, CPU NMS or final output. The numbers below use 1280², batch one, a 0.15 score cutoff and one class per location. Timings are medians unless stated otherwise.
 
 ```mermaid

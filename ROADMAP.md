@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**[v1.16 is complete](PAIRED.md).** Its [independent review](V1_16_REVIEW.md) motivates the [next two studies](#next-two-studies). The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements. Later milestones remain proposals.
+**[v1.17 endpoint comparison complete](V1_17_RESULTS.md).** Native equivalence was rejected. The [v1.16 study](PAIRED.md) and its [independent review](V1_16_REVIEW.md) motivate the [next two studies](#next-two-studies). The [experiment index](EXPERIMENTS.md) records completed work. The [deployment guide](DECISIONS.md) covers decisions supported by measurements. Later milestones remain proposals.
 
 ## Long-term questions
 
@@ -77,9 +77,15 @@ YOLOE remains the primary model family. YOLO-World provides a text path where th
 
 ### v1.17 · YOLOE-26 contract first
 
-1. Start with the [text-prompted `yoloe-26s-seg.pt`](https://docs.ultralytics.com/models/yoloe/) and record the checkpoint, encoder, code and export digests. The [current exporter](model/native/vocab_export.py) accepts the v8 segmentation head by exact type. The [pinned upstream head](https://github.com/ultralytics/ultralytics/blob/v8.4.23/ultralytics/nn/modules/head.py) also has `YOLOESegment26`, one-to-one branches, top-k selection and text fusion. Give 26 its own adapter. Verify the loaded branch, prompt embedding stage, box convention, mask removal, score layout, cap and class assignment. A ranked end-to-end output must bypass the dense selector and second NMS.
-2. On D64, compare native FP32 with exported FP32 before and after selection. Try K=1/5/80, reverse the five prompts with inverse mapping, replace a word at fixed shape and restore the original in the same session. Require an effective replacement, repeatability on restoration, exact IDs after remapping away from ties, and numeric tolerances frozen before testing. Exclude spare channels before any top-k. Record ties and cap crossings separately. If the text input is fused or stale, stop the runtime-prompt claim. A verified fixed vocabulary can still qualify for a labeled static comparison.
-3. After parity, pair v8s and 26s on 5,000 images at B=1, 1280, K=80, T4 ORT FP32. Keep each validated decoder. Report per-GT loss/gain, FP and AP at 0.15 and the lowest comparable supported floor, documenting top-k truncation. Compare final detections by geometry across models. Alternate AB/BA over the same 125 blocks of 40, two rounds, with three warm-ups per model per block and round. Time synchronized inference through host-ready final detections, with upload excluded. Report bytes, P50/P95 and paired block intervals. Attribute differences to the whole configuration. Keep the matched decoder study in v1.19.
+The [frozen protocol](V1_17_PROTOCOL.md) moves this study to one dedicated L4. The [D64 run](V1_17_D64.md) passed for 26s but rejected v8s on dense box error. The native-equivalent paired comparison remains blocked.
+
+The [v8s diagnostic](V1_17_DRIFT_RESULTS.md) reproduced the rejection and found stable detection sets and GT assignments on selected cases, not dense equivalence. The [separate deployment protocol](V1_17_DEPLOYMENT.md) also [rejected collection](V1_17_HOLDOUT.md): 26s exceeded the score limit on two retained detections in the independent holdout. Do not retry or tune on this sample.
+
+The [three-image score trace](V1_17_SCORE_TRACE.md) closes the numerical investigation without changing either verdict. The independent [ORT endpoint protocol](V1_17_ENDPOINTS.md) produced a [full paired comparison](V1_17_RESULTS.md), not a continuation of either rejected collector.
+
+The [post hoc CPU budget analysis](V1_17_BUDGET.md) closes v1.17. Recalibrating one global threshold improved the pooled trade-off, not every category or fold. It adds no GPU conditions and does not amend the frozen protocol.
+
+The [adapter](model/native/vocab_export.py) supports text prompts at runtime, not static fusion. The [pinned upstream head](https://github.com/ultralytics/ultralytics/blob/v8.4.23/ultralytics/nn/modules/head.py) uses the one-to-one branch and two-stage Top-300 for 26s. Keep the matched decoder study in v1.19; the [archived bus example](V1_17_RESULTS.md#a-verified-exception-not-a-prevalence-estimate) is not a full-set ablation.
 
 ### v1.18 · Separate block effects from fill effects
 

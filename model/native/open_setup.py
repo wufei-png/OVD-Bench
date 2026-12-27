@@ -19,6 +19,10 @@ MODELS = {
         "yoloe-v8s-seg.pt",
         "ac2b90ed23011495a3e86d89caeb3432a15129cac8d849ba121293c8fc1e0536",
     ),
+    "yoloe26": (
+        "yoloe-26s-seg.pt",
+        "48f24206bc8680d60cbbfa296b0140da849669b9515058b72f5a945142df0654",
+    ),
 }
 
 
@@ -34,13 +38,14 @@ def download(name, url, sha):
 
 
 def prepare(tag):
+    assets = ASSETS.replace("v8.3.0", "v8.4.0") if tag == "yoloe26" else ASSETS
     name, sha = MODELS[tag]
-    download(name, ASSETS + name, sha)
+    download(name, assets + name, sha)
     name, sha = FILES[tag]
     base = (
         f"https://openaipublic.blob.core.windows.net/clip/models/{sha}/"
         if tag == "world"
-        else ASSETS
+        else assets
     )
     download(name, base + name, sha)
     archive = download(
