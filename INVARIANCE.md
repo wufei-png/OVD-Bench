@@ -98,6 +98,8 @@ We applied the inclusive 0.15 cutoff, stable class-aware NMS at 0.45, restoratio
 
 The [Empty decoder replay](EMPTY.md) follows all 5,273 lost annotations to 0.001. It finds 5,033 recoveries, 4,124 at different locations, and 1,437 new relative losses as Mask also gains recall.
 
+The [D64 four-mask intervention](BLANK.md) holds the encoded blank fixed. Block 12 alone reproduced all 40 primary losses. Masking only 12 recovered every original match location but only four exact predictions. The downstream group changed one low-cutoff match location and two FP counts even with block 12 admitting blanks.
+
 For this fixed graph, repeating a row is the simplest tested way to preserve the masked result while admitting all rows. This conclusion requires excluding spare classes from selection. We tested one new vocabulary on reused images, with internal probes on the first 64 only. Other vocabulary orders, distractors, precisions, implementations and datasets remain open.
 
 ## Cost and replay
