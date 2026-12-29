@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import os
 import resource
 import subprocess
 import time
@@ -19,7 +20,7 @@ from verify import preprocess
 GRID = (0.025, 0.05, 0.075, 0.1, 0.55, 1.0)
 DIRECTIONS = ("empty", "zero")
 STAGES = ("incoming", "active", "maximum", "gate", "feature")
-BUDGET = 4.2 * 3600
+BUDGET = 14980
 RADIUS = 0.0001
 
 
@@ -323,6 +324,9 @@ def telemetry():
             "--query-gpu=name,memory.used,driver_version",
             "--format=csv,noheader",
         ],
+        # The study Python uses its own loader and glibc. The driver utility
+        # must resolve its libraries through the container's system loader.
+        env={k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"},
         text=True,
     ).splitlines()
     require(len(result) == 1 and "T4" in result[0], result)
