@@ -26,6 +26,10 @@ The original plans and numbering remain in the [integrated snapshot](https://git
 
 ### P0 research · Predict the first change before running the treatment
 
+[CPU development pilot](BOUNDARY_CPU.md) · [Frozen VOC transfer protocol](BOUNDARY_PROTOCOL.md) · [Completed VOC transfer](BOUNDARY_RESULTS.md)
+
+**December 29 result.** Both checkpoints passed the empirical boundary, fixed-point and localization gates. The GT risk proxy failed the joint baseline comparison. All 1,024 predicted upper sides preserved GT assignments, while Empty at .55 already lost and gained hits on both models. The plan below records the original motivation and proposed gates.
+
 **Question.** Does the image-specific [maximum boundary](REVIEW.md#a-falsifiable-boundary-for-spare-rows) predict the first affected block on a new prompt set and checkpoint? Can a finite-precision test safely certify any nontrivial changes outside the input hull? The observed D64 win counts already fail to rank the harm of Zero and Empty.
 
 1. **Start on CPU.** Verify the actual graph uses affine row projection and value-only max coupling. Build small analytic fixtures for tied maxima, rounding, bias, a normalized mean beyond the hull and a softmax counterexample. On 32 development images verify uninstrumented and tapped active outputs and test the boundary implementation. Freeze probe precision, rounding/error model, tie rule, graph order, fallback, test vocabulary, directions, image IDs and annotation map. Keep this development set out of evaluation.
