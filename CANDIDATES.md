@@ -4,8 +4,8 @@
 at .10 or .15 on these 5,000 images under the original scores and ordering.
 The 300th score peaked at **0.05216652** on image 345469. At most 197 and
 152 pairs respectively passed. At .001, 2,127 images filled the cap.
-The next question is where usable geometry and class scores disappear.
-The [P0 joint rejection](UPGRADE.md) stands. [Proposed L4 experiment](CANDIDATE_PROTOCOL.md)
+The [L4 study](ATTRIBUTION.md) traced localization and class scores before
+both caps. The [P0 joint rejection](UPGRADE.md) stands.
 
 ## Score support versus assignment
 
@@ -133,6 +133,56 @@ PCG64 11902, with budgets and global thresholds refitted. They describe
 these contrasts marginally on the reused benchmark. Prior CPU host samples
 overlapped other tasks and serve only as implementation cost references.
 
+## Where the FP budget went
+
+Post hoc on the same 5,000 images at IoU .50. Compare the locked P0 class
+filter with equal-padded-box deletion followed by NMS and a refitted
+global cutoff. Both use held-out decisions. Micro pools 17,831 old hits.
+Macro averages 79 class retention rates equally. COCO category 89 had
+zero old hits and still contributes FP.
+
+| Policy | Common | FP | Micro % | Macro % |
+|---|---:|---:|---:|---:|
+| Class | 15,392 | 18,985 | 86.32 | 80.47 |
+| Both | 15,269 | 19,028 | 85.63 | 83.37 |
+| Paired difference, 95% interval | −123 [−193, −46] | +43 | −0.69 [−1.08, −0.26] | +2.90 [1.94, 3.83] |
+
+Both recovered 503 [456, 558] and lost 626 [574, 676] old hits relative
+to class. Of 52 categories with more hits, 40 also spent more FP. Person
+lost 263 (5,871 → 5,608) as its FP fell from 3,798 to 2,060. Dining
+table gained 57 (50 → 107) as FP rose from 333 to 832. At exactly 333
+FP the two pooled prefixes kept 51 and 54 tables. At 832 they kept 100
+and 107. The large observed table change depends on the allocation.
+
+To isolate candidate selection, give each decoder the same class caps.
+For each class use its best pooled original-score prefix down to .10,
+including whole ties, with that decoder's rematched labels. The shared
+vector takes the smaller observed spend and clips to both decoders'
+available .10 FP counts in each category.
+
+| Hindsight class caps | Original FP | Both FP | Original common | Both common | Δ common [95%] |
+|---|---:|---:|---:|---:|---:|
+| Class spend | 18,985 | 16,562 | 15,413 | 15,343 | −70 [−126, −11] |
+| Both spend | 19,028 | 19,028 | 14,824 | 15,278 | +454 [385, 553] |
+| Shared attainable | 15,027 | 15,027 | 14,590 | 15,076 | +486 [413, 587] |
+
+Both exhausts its supply with 2,423 FP unused under class caps. Each
+of the last two rows matches actual spend in all 80 categories. With
+shared caps 54 classes gained and 14 lost. Micro rose 2.73 [2.31, 3.29]
+points and Macro 1.86 [1.18, 2.55]. Moving the original decoder from
+class spend to Both spend costs 589 hits [512, 692]. Switching decoder
+there recovers 454. This yields −135 across pooled prefixes. The
+out-of-fold difference is −123 because pooling also changes which
+scores pass within a category (class +21 and Both +9 on pooling).
+The allocation and selection terms depend on the path through the table.
+These label-informed budgets supply no deployment rule or revised gate.
+
+[Category transfers](results/candidates/transfer.csv) ·
+[Marginal paired intervals](results/candidates/transfer_intervals.csv).
+PCG64 11904, 1,000 image draws with replacement within the five folds.
+Condition on the frozen out-of-fold decisions, recompute class spend,
+support, available supply and pooled prefixes on each draw.
+
 ## Reproduction
 
 Use the clean 2b18e31 [replay setup](REPRODUCE.md#frozen-archive-replay),
@@ -149,6 +199,7 @@ g++ -shared -fPIC -O3 -ffp-contract=off -std=c++17 "$C17/model/native/val_nms.cp
 replay "$C17" "$REPORT/.work" "$REPORT/tools/candidate_replay.py" "$INPUT17"
 replay "$C17" "$REPORT/.work" "$REPORT/tools/candidate_report.py"
 replay "$C17" "$REPORT/.work" "$REPORT/tools/candidate_intervals.py"
+replay "$C17" "$REPORT/.work" "$REPORT/tools/candidate_transfer.py"
 PYTHONPATH=model:model/native:tools python -m unittest test_candidates test_upgrade test_retention test_endpoint_results
 ```
 

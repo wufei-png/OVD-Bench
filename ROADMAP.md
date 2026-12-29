@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**December 27, 2026.** Prioritize a prospective test of the first padding-induced change and trace YOLOE candidates before truncation. The [CPU upgrade study](UPGRADE.md) closed the returned-row experiment. The [retention analysis](REVIEW.md) bounds threshold-only recovery.
+**December 29, 2026.** Prioritize a prospective test of the first padding-induced change and prediction-preserving execution of each YOLOE endpoint. The [CPU upgrade study](UPGRADE.md) and [L4 candidate attribution](ATTRIBUTION.md) closed the current retention search. The [retention analysis](REVIEW.md) bounds threshold-only recovery.
 
 [Experiment index](EXPERIMENTS.md) · [Deployment guide](DECISIONS.md) · [Frozen archive replay](REPRODUCE.md#frozen-archive-replay)
 
@@ -39,7 +39,7 @@ The repeat control remains the deployment default when unused slots can simply b
 
 ### P0 engineering · Protect old hits under a fixed FP limit
 
-**Closed on CPU.** Regularized class cutoffs saved 707 old hits over global at 41 fewer FP. Context lost 21 versus class (paired 95% interval −67 to +21). Every fitted arm exceeded the .75 FP limit. Proceed to P1 attribution only. [Frozen design](UPGRADE_PROTOCOL.md) · [Results and reproduction](UPGRADE.md)
+**Closed on CPU.** Regularized class cutoffs saved 707 old hits over global at 41 fewer FP. Context lost 21 versus class (paired 95% interval −67 to +21). Every fitted arm exceeded the .75 FP limit. The [subsequent attribution](ATTRIBUTION.md) also failed the quality gate. [Frozen design](UPGRADE_PROTOCOL.md) · [Results and reproduction](UPGRADE.md)
 
 **Question.** Can a small contextual policy acting on the existing 26s return improve legacy retention at matched FP? The 5,000-image [fixed-prefix ceiling](REVIEW.md#a-limit-on-threshold-adjustment) leaves a gap of 423 hits to 90% retention at .50. Of the 480 persistent misses, 452 have no eligible box among any returned ranks. A higher global cap alone has no opportunity at .15.
 
@@ -53,12 +53,11 @@ The repeat control remains the deployment default when unused slots can simply b
 
 ### P1 · Separate candidate loss, suppression and implementation cost
 
-**Returned-row CPU contrasts complete.** The [archive replay](CANDIDATES.md) found no capacity opportunity at .10 or .15. The [proposed L4 protocol](CANDIDATE_PROTOCOL.md) covers 213 filled diagnostic images and a separate 512-image probability sample after 64 parity checks. There are 752 unique inputs after accounting for overlap. GPU collection awaits confirmation.
+**Candidate study closed.** The [archive replay](CANDIDATES.md) found zero capacity opportunity at .10 or .15. The [frozen L4 study](CANDIDATE_PROTOCOL.md) verified 752 inputs. Appending .001 pairs recovered 25 of the 480 persistent losses. Deletion by true position and NMS improved over global by 0.113 old hit/image on the 512 draw but lost to locked class and failed .75 protections. [Results and checks](ATTRIBUTION.md)
 
-**Trigger.** Escalate when the CPU study identifies a required object outside returned support, a systematic conflict between classes or a policy with a plausible endpoint budget. Use intact 26s outputs on 64 calibration images to establish parity before expanding to 512 prespecified images. Include the bus case as a separate diagnostic. Estimate prevalence only on an independently selected sample.
+**Next engineering question.** Can execution preserve each existing model's own ordered predictions while reducing caller cost? Retain the v8s winner and suppression rules and the 26s production multi-label Top-300. Freeze reference outputs, caller contract, fallback, workload and latency limit before testing.
 
-- **Mechanism.** Capture uncapped scores and boxes from the same one-to-one head. Reproduce production Top-300 values, ranks, labels and restored rows including cutoff ties. Test direct global pair ranking against the two-stage implementation. Compare all-pairs and single-winner selection, with and without the cap, then stable class-aware NMS at .45 on identical inputs. Keep global capacity, per-category maxDets and ignore handling explicit. Trace the first discarded pair for each missed GT. Report recovered and newly lost GT, FP, duplicates, AP and score calibration at a common budget. A genuine one-to-many head plus NMS is a separate deployment arm if supported.
-- **Implementation.** Only benchmark a decoder that clears the quality gate. Compare CPU readback with device selection and compact output on the same tensors. Include sparse and crowded cases, ties, empty inputs, scattered active labels, buffer overflow and a lossless fallback. Require identical ordered rows, boxes, labels and GT for an exact acceleration. Reject or reclassify changed rows as a new algorithm.
+- **Implementation.** Test exact output parity first. For example, compact an accepted 26s prefix on device and retain original ranks. Include sparse and crowded cases, tied scores at the cutoff, empty inputs, buffer overflow and lossless fallback. Require identical ordered rows, scores, boxes, labels, ignores and GT assignments. Reclassify changed decisions as a new algorithm subject to its own quality gate.
 - **Endpoint.** Pair at least two counterbalanced rounds on a dedicated device. Balance first positions and all directed predecessors, include equal warm-ups and preserve per-block samples. Report P50/P95, throughput, peak memory, CPU time, payload, synchronization, transfer counters where available and uncertainty on paired block differences. Inspect provider placement and profile copies outside primary timing. Report resident-input to host-ready output and a separate caller timer including text/cache, preprocessing, upload and queuing. Require the predeclared P95 limit and a positive lower 95% bound on P95 savings for a speed claim.
 
 ### P2 · Workload-driven transfer
@@ -74,7 +73,7 @@ Estimates assume staged inputs and an idle host. GPU hours are reserved wall tim
 | P0 research pilot | Fixtures, 32 images × 7 arms × ordinary/probe on one checkpoint | 0 | 0.5–2 h | 1–3 GiB |
 | P0 research transfer | Up to 256 images × 2 checkpoints × 7 arms × 2 paths = 7,168 calls. Stream probes and keep summaries and failures. | 0.4–1.2 T4 h | 0.5–2 h | 6–15 GiB |
 | P0 engineering | 5,000 × 300 ranks, five outer folds, one contextual challenger, paired refits | 0 | 1–4 h | 2–6 GiB |
-| P1 mechanism | 64 → 512 images, paired production and uncapped calls, offline decoder variants | 0.15–0.5 L4 h | 0.5–2 h | 8–16 GiB |
+| P1 mechanism | 752 images, 1,632 collection calls, offline decoder variants | 0.25–0.75 L4 h | 1–4 h | 12–18 GiB |
 | P1 endpoint | Two paths × 5,000 images × 2 rounds plus warm-ups, profiles and checks | 0.5–1.25 L4 h | 0.25–1 h | 3–8 GiB |
 
 The [v1.18 diagnostic](INVARIANCE.md#cost-and-replay) took 832 s for 6,664 calls. The [v1.17 L4 run](V1_17_RESULTS.md#audit-and-reproduction) used 0.56 h for 31,500 calls and checks. One 512-image FP32 dump of 84 × 33,600 values per image costs 5.38 GiB. Time 100 refits before committing to the planned uncertainty analysis and report unresolved precision if the budget runs out.
@@ -83,4 +82,4 @@ The [v1.18 diagnostic](INVARIANCE.md#cost-and-replay) took 832 s for 6,664 calls
 
 Start research and engineering on separate branches from the same integrated revision. Share a versioned evaluator contract for inclusive FP32 thresholds, ties, coordinate restoration, matching, ignore handling and identity. Use separate run IDs, output directories and immutable archive mounts. Let one owner reconcile shared scoring changes before either freeze.
 
-The engineering CPU replay can overlap research graph inspection and an isolated T4 run. Run P1 only on its trigger. Serialize builds, tracing and timed runs on each GPU and exclude competing CPU, storage and bus load during timing. Rejoin at a paired evidence review before adopting a policy. Publish code, protocols, input sources, digests and compact ledgers. Keep raw inputs, text features, model binaries, plans, device identifiers and operational logs private.
+The engineering CPU replay can overlap research graph inspection and an isolated T4 run. Check exact parity before endpoint timing. Serialize builds, tracing and timed runs on each GPU and exclude competing CPU, storage and bus load during timing. Rejoin at a paired evidence review before adopting a policy. Publish code, protocols, input sources, digests and compact ledgers. Keep raw inputs, text features, model binaries, plans, device identifiers and operational logs private.

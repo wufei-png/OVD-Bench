@@ -96,7 +96,7 @@ def ceilings(arm, positions, categories, scores, matches, old):
         )
 
 
-def ap(labels, score, image, category, truth_cat):
+def ap(labels, score, image, category, truth_cat, *, breakdown=False):
     # COCO accumulate concatenates stable per-image rankings in sorted image ID order.
     order = np.lexsort((image, -score, category))
     values = []
@@ -109,6 +109,9 @@ def ap(labels, score, image, category, truth_cat):
         for j in range(10):
             indices = np.searchsorted(tp[:, j] / n, np.linspace(0, 1, 101))
             values.append(np.r_[envelope[:, j], 0][indices].mean())
+    if breakdown:
+        means = np.asarray(values).reshape(-1, 10).mean(0) * 100
+        return [round(v, 6) for v in (means.mean(), means[0], means[5])]
     return np.mean(values) * 100
 
 
