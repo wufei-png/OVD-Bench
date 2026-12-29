@@ -1,0 +1,30 @@
+{
+  "aa_rows": 43,
+  "aa_warmups": 3,
+  "allocation_ms": {
+    "path01": 21740,
+    "preflight1": 5807,
+    "preflight2": 13996,
+    "preflight3": 8216
+  },
+  "candidate": null,
+  "complete_cycles": 0,
+  "endpoint_trace_calls": 0,
+  "max_monitor_gap_s": 1.000073,
+  "revision": "bd223f4d484ae0e6d904c32f4d071c02757bc50e",
+  "run": "path01",
+  "sha256": {
+    "aa.log": "79f72668184210bd849ab31f94e1fc419a654d499a97e53481cd05bf550e514c",
+    "aa01/calls.jsonl": "f1a40db4d4261e8ca6089b81fdcde5c4982d0b246ac8fe112c171c477b6cfc08",
+    "allocation.json": "180a5939f99ed4d9e1d09ed90dcbf5e84edfa613e63e30be61e994a3043ac192",
+    "freeze.sha256": "c516ca4ccafea1292cdff2f635cf3681ded1696b7cf36e308bfdce50855395c6",
+    "host.json": "29f87d79b7dcb1b505ceca8f2c18b271cffbdf6bf151ad88e7a3304174c4b8bb",
+    "monitor.jsonl": "01447966f9508ad25a932faf14f19076dd8c39d34fcc78e9c8493fde00b7f1d1",
+    "path.log": "f524d7334e00f98daeeac04a49b3d1b93d4d20ada3baaa32d396fec0ef2931a3",
+    "probe.log": "d611c72fcb18bb68e1aa0f32e5906d4976c4057bb8eb21843503530c6e0093ab",
+    "smoke/events.tsv": "c3885da86977419228dbe4d6b6488bbb9820850fcb766271665f5e17f9368c8c",
+    "smoke/markers.json": "36ed3208741683d6dbe44550e17e457fe04308ab1a30c715276ef6a630a3916b"
+  },
+  "status": "invalid_sw_power_cap",
+  "total_ms": 49759
+}

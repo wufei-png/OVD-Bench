@@ -55,12 +55,13 @@ The [v1.16–v1.18 review](REVIEW.md) holds the reference at .15 and computes th
 | Where does unused padding first change World? | [CPU pilot](BOUNDARY_CPU.md) · [Freeze](BOUNDARY_PROTOCOL.md) · [VOC transfer](BOUNDARY_RESULTS.md) | H1–H3 passed on both checkpoints. The secondary risk proxy failed its joint comparison. |
 | Can 26s keep old hits at the v8s FP budget? | [CPU freeze](UPGRADE_PROTOCOL.md) · [Nested refits](UPGRADE.md) · [Returned rows and class budgets](CANDIDATES.md) | No joint pass. Cutoff selection and category spending both affect retention. |
 | Which losses can extra candidates reverse? | [L4 freeze](CANDIDATE_PROTOCOL.md) · [Attribution](ATTRIBUTION.md) | 25/480 at .001 by append. Deletion plus NMS lost to locked class on the 512 draw and failed .75 protections. |
+| Which costs can be removed at exact B=1 parity? | [Protocol](ENDPOINT_PATH.md) · [path01 stop](ENDPOINT_PATH_RESULTS.md) | A power cap invalidated the first A/A group. No stability verdict or candidate. |
 
 [Integration checks and replay](REPRODUCE.md#december-29-verification) · [Post hoc calculations](tools/study_review.py)
 
 ## Open experiments
 
-The [roadmap](ROADMAP.md#next-two-studies) prioritizes one real vocabulary expansion with independent fusion and competition switches, and a profile of both YOLOE endpoints followed by at most one exact execution change. [Offered-load testing](ROADMAP.md#later-milestones) needs a workload and deadlines.
+The [roadmap](ROADMAP.md#next-two-studies) prioritizes one real vocabulary expansion with independent fusion and competition switches. Profiling both YOLOE endpoints remains open after the [path01 stop](ENDPOINT_PATH_RESULTS.md). [Offered-load testing](ROADMAP.md#later-milestones) needs a workload and deadlines.
 
 ## Evidence recovered in v1.12.0
 

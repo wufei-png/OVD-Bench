@@ -1,0 +1,95 @@
+{
+  "markers_ns": [
+    [
+      0,
+      1323505
+    ],
+    [
+      1515049,
+      1532042
+    ]
+  ],
+  "events": [
+    {
+      "kind": "runtime",
+      "name": "cudaDeviceSynchronize_v3020",
+      "start_ns": 4865,
+      "end_ns": 1318626,
+      "correlation": 1,
+      "stream": null,
+      "bytes": null
+    },
+    {
+      "kind": "runtime",
+      "name": "cudaMemset_v3020",
+      "start_ns": 1377533,
+      "end_ns": 1392692,
+      "correlation": 2,
+      "stream": null,
+      "bytes": null
+    },
+    {
+      "kind": "set",
+      "name": "memset",
+      "start_ns": 1393217,
+      "end_ns": 1393569,
+      "correlation": 2,
+      "stream": 7,
+      "bytes": 4
+    },
+    {
+      "kind": "runtime",
+      "name": "cudaLaunchKernel_v7000",
+      "start_ns": 1395501,
+      "end_ns": 1425552,
+      "correlation": 3,
+      "stream": null,
+      "bytes": null
+    },
+    {
+      "kind": "kernel",
+      "name": "scan",
+      "start_ns": 1420129,
+      "end_ns": 1427937,
+      "correlation": 3,
+      "stream": 7,
+      "bytes": null
+    },
+    {
+      "kind": "runtime",
+      "name": "cudaGetLastError_v3020",
+      "start_ns": 1426015,
+      "end_ns": 1426509,
+      "correlation": 4,
+      "stream": null,
+      "bytes": null
+    },
+    {
+      "kind": "runtime",
+      "name": "cudaMemcpy_v3020",
+      "start_ns": 1426852,
+      "end_ns": 1448064,
+      "correlation": 5,
+      "stream": null,
+      "bytes": null
+    },
+    {
+      "kind": "copy",
+      "name": "D2H",
+      "start_ns": 1441089,
+      "end_ns": 1442049,
+      "correlation": 5,
+      "stream": 7,
+      "bytes": 4
+    },
+    {
+      "kind": "runtime",
+      "name": "cudaDeviceSynchronize_v3020",
+      "start_ns": 1516979,
+      "end_ns": 1531204,
+      "correlation": 6,
+      "stream": null,
+      "bytes": null
+    }
+  ]
+}
