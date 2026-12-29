@@ -34,7 +34,7 @@
     "results/endpoints/placement.json": "0392987b6ebdab880976ca5519c2b68b3070e889bd3c60eb1bf126e48f4a51b2",
     "results/endpoints/provenance.json": "cd27e3626b63ac85347685ddaed95ed723f23299d1bd01c296ba5a44f796e224",
     "results/endpoints/times.csv": "853960a235a7a1677c5829437fb370337693fb3af0ad14f870ab32ab07d502fb",
-    "runner.py": "e5fbb4f03a36d9e0575db92ce4d1150f08c73fe24616f095f9aa35c2704404e7",
+    "runner.py": "61276d7d98e11151214aad63a8a13cd6011385d4e75653a5ecaf9bd1472ffe2f",
     "test_endpoint_path.py": "67ea7240c8333459a9f032a3c6d0ba9c628ef3a13defebc60c17d2770945d734",
     "tools/endpoint_activity.cpp": "e5f1b1b9dcbec9c77036ed2ff640a902117a517be10b33bf7d0e9771426649f6",
     "tools/endpoint_discovery.py": "173ac6d8fdce7790dc284475adda84966b232cebb6810f0608ca3f7e612e84cd",
@@ -58,6 +58,10 @@
     "libs/libcudnn": {
       "count": 8,
       "sha256": "bde3b7610befc0c7cb97d132b42605e472242680762963aa5a5b8f04bd231188"
+    },
+    "python/": {
+      "count": 4956,
+      "sha256": "8b14f1b02bebcfb7d324375c088acbc7ecdf57f434ddd0a64b00b255851e0262"
     },
     "val2017/": {
       "count": 80,
