@@ -1,6 +1,6 @@
 # OVD-Bench roadmap
 
-**December 29, 2026.** Test one real vocabulary expansion in World. Profile both frozen YOLOE endpoints and change at most one execution path. These are proposals. Each team must commit its protocol, input digests, analysis and stopping rules before its first evaluation pass.
+**December 29, 2026.** The [World expansion](EXPANSION_RESULTS.md) is complete. The engineering plan profiles both frozen YOLOE endpoints and changes at most one execution path. Each team must commit its protocol, input digests, analysis and stopping rules before its first evaluation pass.
 
 [Experiment index](EXPERIMENTS.md) · [Deployment guide](DECISIONS.md) · [Archive replay](REPRODUCE.md#frozen-archive-replay) · [Previous plan](https://github.com/wufei-png/OVD-Bench/blob/e8a133194999b1c2f0828ec56134978a73148315/ROADMAP.md)
 
@@ -20,7 +20,7 @@
 
 ### Research · Does fusion change which old hits survive a real vocabulary expansion?
 
-[CPU counterexample and prior-work review](EXPANSION_CPU.md) · [Prospective protocol and precision](EXPANSION_PROTOCOL.md) · [512-image sample](results/expansion/sample.csv). T4 collection awaits confirmation.
+[CPU counterexample and prior-work review](EXPANSION_CPU.md) · [Prospective protocol and precision](EXPANSION_PROTOCOL.md) · [512-image sample](results/expansion/sample.csv) · [T4 results](EXPANSION_RESULTS.md). Closed at 512 images. Competition took 42 accepted old candidates and zero reference hit locations. The forecast missed all three .50 losses. A future study needs independent evidence of positive competition opportunities. The original plan follows.
 
 **Primary question.** If we allow a new class to win detections, how much old-hit loss would an exact replay of label competition alone miss or overpredict? Measure whether conditioning on the new name also buys new-class recall at an acceptable FP cost. This targets the gap between first feature change and final decisions. The [fixed-point losses](BOUNDARY_RESULTS.md#post-hoc-checks) cluster on only 14 images, and every endpoint first crossed at block 12. Another padding grid or a fitted risk model on those losses has little leverage.
 

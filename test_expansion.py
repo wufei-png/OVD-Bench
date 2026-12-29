@@ -8,6 +8,7 @@ import numpy as np
 
 from expansion import FLOOR, decode, evaluate
 from expansion_collect import feed, inspect_layers, verify_seal
+from expansion_competition import reach
 from expansion_inputs import status
 from expansion_report import verify_decoder
 from expansion_stats import blocks, counts, metrics, summarize
@@ -47,6 +48,13 @@ class Expansion(unittest.TestCase):
         # Filtering 01 after argmax loses the original .8 runner-up at location 0.
         self.assertEqual(new["restored"][0]["category_id"], 7)
         self.assertEqual(old["restored"][0]["category_id"], 1)
+        impact = reach(planes, old, new, item["gt"])
+        self.assertEqual(impact["events"], "0:1:hit:hit")
+        self.assertEqual(impact["ties"], 2)
+        self.assertEqual(impact["stolen_hits_50"], 1)
+        self.assertEqual(impact["released"], 1)
+        self.assertEqual(impact["direct_loss_50"], 0)
+        self.assertEqual(impact["switched_50"], 1)
         verify_decoder(planes, item, 1)
 
     def test_uncontested_hit_can_be_lost_to_a_released_suppressor(self):
@@ -61,6 +69,10 @@ class Expansion(unittest.TestCase):
         self.assertEqual(result["cells"]["00"]["old"]["50"]["hits"], {"1": 2})
         self.assertEqual(result["cells"]["01"]["parent"], {"2": 1})
         self.assertEqual(result["forecast"]["50"], {"1": 1})
+        impact = reach(planes, result["cells"]["00"], result["cells"]["01"], item["gt"])
+        self.assertEqual(impact["stolen_hits_50"], 0)
+        self.assertEqual(impact["blocked_loss_50"], 1)
+        self.assertEqual(impact["parent_changes"], 2)
 
     def test_cancellation_and_interaction(self):
         planes, item = sample(3)
