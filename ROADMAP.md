@@ -26,7 +26,7 @@ The original plans and numbering remain in the [integrated snapshot](https://git
 
 ### P0 research · Predict the first change before running the treatment
 
-[CPU development pilot](BOUNDARY_CPU.md) · [Transfer protocol draft awaiting approval](BOUNDARY_PROTOCOL.md)
+[CPU development pilot](BOUNDARY_CPU.md) · [Frozen VOC transfer protocol](BOUNDARY_PROTOCOL.md)
 
 **Question.** Does the image-specific [maximum boundary](REVIEW.md#a-falsifiable-boundary-for-spare-rows) predict the first affected block on a new prompt set and checkpoint? Can a finite-precision test safely certify any nontrivial changes outside the input hull? The observed D64 win counts already fail to rank the harm of Zero and Empty.
 

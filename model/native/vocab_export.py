@@ -40,11 +40,11 @@ class Ranked26(torch.nn.Module):
 
 
 class OpenHead(torch.nn.Module):
-    def __init__(self, name):
+    def __init__(self, name, world_weights="yolov8s-worldv2.pt"):
         super().__init__()
         self.world = name == "world"
         if self.world:
-            net = YOLOWorld("yolov8s-worldv2.pt")
+            net = YOLOWorld(world_weights)
         elif name == "yoloe":
             net = YOLOE("yoloe-v8s-seg.pt")
             head = net.model.model[-1]
