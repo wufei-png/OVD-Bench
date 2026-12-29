@@ -48,6 +48,8 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 
 The [v1.16–v1.18 review](REVIEW.md) holds the reference at .15 and computes the best possible GT retention under its FP budget. See [per-class and global optima](results/retention/summary.csv) and [geometric support for persistent misses](results/retention/support.csv). This post hoc CPU analysis uses the [historical replay checkouts](REPRODUCE.md#frozen-archive-replay).
 
+The [P0 upgrade study](UPGRADE.md) failed joint acceptance. The [returned-row analysis](CANDIDATES.md) and [L4 attribution](ATTRIBUTION.md) trace candidate recall, category budget transfers and deployment trade-offs.
+
 ## Open experiments
 
 The [roadmap](ROADMAP.md) sets priorities and evidence requirements for later milestones.
@@ -55,8 +57,7 @@ The [roadmap](ROADMAP.md) sets priorities and evidence requirements for later mi
 | Question | Next controlled comparison |
 |---|---|
 | P0 · Where does padding first change an active feature? | Predict the [first maximum crossing](REVIEW.md#a-falsifiable-boundary-for-spare-rows) on unseen images and a second checkpoint. Test the bracket, abstentions and downstream decisions. |
-| P0 · Can a 26s policy preserve 90% of old hits under the v8s FP limit? | Compare held-out contextual selection with probability calibration, fixed class cutoffs and the [FP ceiling](results/retention/summary.csv). |
-| P1 · Which decoder change helps? | Capture the same uncapped head, check Top-300 parity, vary class competition and NMS, then time a quality-qualified GPU implementation. |
+| P1 · Can each model preserve its own predictions at lower cost? | Check exact output identity, including ties and fallback, before a paired device and caller comparison. |
 | Does the batch choice transfer to an L4? | Reuse the [T4 inputs](results/study.sha256), rebuild plans on each card, and repeat the [paired size sweep](BATCH_INFERENCE.md) with the same timing boundaries and accuracy checks. |
 | Does a small CPU copy still help for scattered classes? | Hold the full output fixed and compare separate row copies, a device gather and mapped filtering on the same class IDs through NMS. The [prefix comparison](ROWS.md) only covers contiguous rows. |
 | Where does opt80 start to help? | Reuse the [same builds](REBUILDS.md) at intermediate K values. Measure the cost of changing K and switching plans on an ordered prompt trace. |
