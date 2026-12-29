@@ -53,6 +53,8 @@ The repeat control remains the deployment default when unused slots can simply b
 
 ### P1 · Separate candidate loss, suppression and implementation cost
 
+**Returned-row CPU contrasts complete.** The [archive replay](CANDIDATES.md) found no capacity opportunity at .10 or .15. The [proposed L4 protocol](CANDIDATE_PROTOCOL.md) covers 213 filled diagnostic images and a separate 512-image probability sample after 64 parity checks. There are 752 unique inputs after accounting for overlap. GPU collection awaits confirmation.
+
 **Trigger.** Escalate when the CPU study identifies a required object outside returned support, a systematic conflict between classes or a policy with a plausible endpoint budget. Use intact 26s outputs on 64 calibration images to establish parity before expanding to 512 prespecified images. Include the bus case as a separate diagnostic. Estimate prevalence only on an independently selected sample.
 
 - **Mechanism.** Capture uncapped scores and boxes from the same one-to-one head. Reproduce production Top-300 values, ranks, labels and restored rows including cutoff ties. Test direct global pair ranking against the two-stage implementation. Compare all-pairs and single-winner selection, with and without the cap, then stable class-aware NMS at .45 on identical inputs. Keep global capacity, per-category maxDets and ignore handling explicit. Trace the first discarded pair for each missed GT. Report recovered and newly lost GT, FP, duplicates, AP and score calibration at a common budget. A genuine one-to-many head plus NMS is a separate deployment arm if supported.

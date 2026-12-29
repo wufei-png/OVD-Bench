@@ -168,10 +168,11 @@ an i7-8700. One warm pass then two measured passes rotating order,
 | Monotone | 279 | 418 | 47 |
 | Context | 1,255 | 3,847 | 1,031 |
 
-The context timer includes feature construction and the shared prediction
+Other tasks overlapped this CPU run. Use these observations only as a
+rough implementation cost reference. The context timer includes feature construction and the shared prediction
 routine including diagnostic heads. All timed outputs matched the selected
-rank lists. Round medians varied (context 1,520 and 1,040 µs), so use these
-as local implementation costs. Graph execution, transfer, loading and
+rank lists. Round medians varied (context 1,520 and 1,040 µs).
+Graph execution, transfer, loading and
 evaluation are outside the timer. The 7,200-byte tensor still returns in
 full. Endpoint speed remains unmeasured. [Host samples](results/upgrade/host.csv)
 
