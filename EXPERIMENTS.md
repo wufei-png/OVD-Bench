@@ -48,20 +48,19 @@ Use the linked tag for historical code, and the [latest workflow](REPRODUCE.md) 
 
 The [v1.16–v1.18 review](REVIEW.md) holds the reference at .15 and computes the best possible GT retention under its FP budget. See [per-class and global optima](results/retention/summary.csv) and [geometric support for persistent misses](results/retention/support.csv). This post hoc CPU analysis uses the [historical replay checkouts](REPRODUCE.md#frozen-archive-replay).
 
-The [P0 upgrade study](UPGRADE.md) failed joint acceptance. The [returned-row analysis](CANDIDATES.md) and [L4 attribution](ATTRIBUTION.md) trace candidate recall, category budget transfers and deployment trade-offs.
+## December 29 studies
+
+| Question | Evidence | Decision |
+|---|---|---|
+| Where does unused padding first change World? | [CPU pilot](BOUNDARY_CPU.md) · [Freeze](BOUNDARY_PROTOCOL.md) · [VOC transfer](BOUNDARY_RESULTS.md) | H1–H3 passed on both checkpoints. The secondary risk proxy failed its joint comparison. |
+| Can 26s keep old hits at the v8s FP budget? | [CPU freeze](UPGRADE_PROTOCOL.md) · [Nested refits](UPGRADE.md) · [Returned rows and class budgets](CANDIDATES.md) | No joint pass. Cutoff selection and category spending both affect retention. |
+| Which losses can extra candidates reverse? | [L4 freeze](CANDIDATE_PROTOCOL.md) · [Attribution](ATTRIBUTION.md) | 25/480 at .001 by append. Deletion plus NMS lost to locked class on the 512 draw and failed .75 protections. |
+
+[Integration checks and replay](REPRODUCE.md#december-29-verification) · [Post hoc calculations](tools/study_review.py)
 
 ## Open experiments
 
-The [roadmap](ROADMAP.md) sets priorities and evidence requirements for later milestones.
-
-| Question | Next controlled comparison |
-|---|---|
-| P0 · Where does padding first change an active feature? | Predict the [first maximum crossing](REVIEW.md#a-falsifiable-boundary-for-spare-rows) on unseen images and a second checkpoint. Test the bracket, abstentions and downstream decisions. |
-| P1 · Can each model preserve its own predictions at lower cost? | Check exact output identity, including ties and fallback, before a paired device and caller comparison. |
-| Does the batch choice transfer to an L4? | Reuse the [T4 inputs](results/study.sha256), rebuild plans on each card, and repeat the [paired size sweep](BATCH_INFERENCE.md) with the same timing boundaries and accuracy checks. |
-| Does a small CPU copy still help for scattered classes? | Hold the full output fixed and compare separate row copies, a device gather and mapped filtering on the same class IDs through NMS. The [prefix comparison](ROWS.md) only covers contiguous rows. |
-| Where does opt80 start to help? | Reuse the [same builds](REBUILDS.md) at intermediate K values. Measure the cost of changing K and switching plans on an ordered prompt trace. |
-| What happens under live load? | Start with [matched worker and caller limits](DECISIONS.md#5-measure-concurrency-and-stream-capacity). This needs a video workload, per-stream telemetry and a device trace. |
+The [roadmap](ROADMAP.md#next-two-studies) prioritizes one real vocabulary expansion with independent fusion and competition switches, and a profile of both YOLOE endpoints followed by at most one exact execution change. [Offered-load testing](ROADMAP.md#later-milestones) needs a workload and deadlines.
 
 ## Evidence recovered in v1.12.0
 

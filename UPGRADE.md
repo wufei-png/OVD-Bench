@@ -5,8 +5,7 @@ Regularized class thresholds kept 707 more old hits than the archived five-fold
 global rule at 41 fewer FP. The paired 95% gain interval was [620, 793].
 Person alone gained 720 at 2,000 additional FP. The rest of the vocabulary lost
 13 net. At .75 the class arm overspent by 694 and missed the retention target by
-120. Keep the current deployment decision. Close this CPU study and advance
-only the upstream attribution experiment.
+120. Keep the current deployment decision. The subsequent [L4 attribution](ATTRIBUTION.md) also failed its quality gate.
 
 [Protocol frozen at d8c753a](UPGRADE_PROTOCOL.md) · [v1.17 reference](V1_17_RESULTS.md) · [Original budget](V1_17_BUDGET.md)
 
@@ -114,12 +113,9 @@ Among the 423 geometry failures, 219 occurred on unfilled images at .001,
 filled Top-300. Raising capacity alone cannot add an above-cutoff pair there
 under identical ranking. The archive cannot identify discarded candidates
 on filled images. Filtering or suppressing returned boxes cannot create
-absent geometry. Investigate the intact one-to-one head before truncation,
-first checking production parity on 64 images, then tracing pair ranking,
-label competition, cap and class-aware NMS on common tensors per
-[the P1 plan](ROADMAP.md#p1--separate-candidate-loss-suppression-and-implementation-cost).
-Keep the bus case separate. Defer GPU filtering and endpoint timing until
-a decoder clears quality. This run used CPU only.
+absent geometry. The subsequent [dense-head study](ATTRIBUTION.md#capacity-census-and-attribution)
+identified 25 recoveries by .001 prefix extension. It also closed the
+candidate search. The CPU study measured host costs only.
 
 ## Calibration and execution
 

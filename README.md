@@ -36,6 +36,8 @@ The fixed workflow writes to `.work/80/`. For native installation, custom images
 
 | Question | Result on the tested inputs | Check the evidence |
 |---|---|---|
+| Can a Mask pass predict when padding first matters? | On 256 VOC images and two World checkpoints it predicted all 6,144 fixed-point maximum-change outcomes. GT risk failed the joint comparison. | [Frozen test and post hoc controls](BOUNDARY_RESULTS.md) |
+| Would raising the 26s cap protect old hits? | At .15 and .10 there was no extra eligible pair. At .001 preserving the first 300 and appending the tail recovered 25 of 480 persistent losses. | [Calibration](UPGRADE.md) · [L4 attribution](ATTRIBUTION.md) |
 | Can a small AP change hide lost matches? | Admitting unused zero rows in World lost 51 person matches and gained 45 on val2017. AP moved by −0.021 points. | [Annotation traces and T4 batching](PAIRED.md) |
 | Do the same people change across backends? | At fixed width, 60 of 96 primary changes recurred in both other executions. At a stricter GT IoU, three people changed in opposite directions across executions. | [Review and post hoc decoder replay](V1_16_REVIEW.md) |
 | Which spare rows preserve the masked output? | With five active prompts, repeat and unnormalized mean preserved all active FP32 bits on 5,000 images. An encoded blank lost 5,273 matches. | [Block interventions and prospective validation](INVARIANCE.md) |

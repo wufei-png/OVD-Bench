@@ -1,6 +1,6 @@
 # Mask-only boundary development on CPU
 
-December 27, 2026 · [Transfer protocol draft](BOUNDARY_PROTOCOL.md) · [Per-treatment evidence](results/boundary/cpu.csv)
+December 27, 2026 · [Frozen transfer protocol](BOUNDARY_PROTOCOL.md) · [Per-treatment evidence](results/boundary/cpu.csv)
 
 **The single Mask probe localized the first observed strict win at the predicted upper side in 64/64 image-direction pairs.** Every lower side was unchanged. At t=1 all 64 first changed at block 12. Near the boundary only nine did. Four strict wins left even the sigmoid unchanged. These are sampled FP32 observations on reused images.
 
@@ -13,7 +13,7 @@ December 27, 2026 · [Transfer protocol draft](BOUNDARY_PROTOCOL.md) · [Per-tre
 
 All 64 forecasts were finite, positive, inside (0,1) and unique. Observed brackets covered 64/64 at width .0002 (median and P95). Each upper side had exactly one strict win across all four blocks. No upstream discrepancies, empirical abstentions, unresolved brackets, sampled reversals or ties for the minimum occurred. Repeat tied the active maximum somewhere in all 128 image/block combinations. Mean had no strict wins. Both controls matched Mask at every measured stage. All 64 pairs abstain from a numerical certificate.
 
-Assuming a single transition, absolute error for the estimated infimum lies in [0,.0001] on each bracket. The corresponding mean absolute error intervals for constants .05 and .10 are [.034437,.034637] and [.032230,.032430]. The center is chosen by the predictor, so midpoint error would be zero by construction. Finer error, unobserved earlier FP32 excursions and site identity arbitrarily close to the infimum remain unresolved. The [draft](BOUNDARY_PROTOCOL.md) adds forecast-independent bisection. At the upper side constant block 12 gets 9/64 and constant 21 gets 41/64. A post hoc fixed site (21,1,35,1) gets 9/64. For image 41488 toward Empty the estimate .091231 points to (18,2,10,78), while the endpoint first changes at 12.
+Assuming a single transition, absolute error for the estimated infimum lies in [0,.0001] on each bracket. The corresponding mean absolute error intervals for constants .05 and .10 are [.034437,.034637] and [.032230,.032430]. The center is chosen by the predictor, so midpoint error would be zero by construction. Finer error, unobserved earlier FP32 excursions and site identity arbitrarily close to the infimum remain unresolved. The [protocol](BOUNDARY_PROTOCOL.md) adds forecast-independent bisection. At the upper side constant block 12 gets 9/64 and constant 21 gets 41/64. A post hoc fixed site (21,1,35,1) gets 9/64. For image 41488 toward Empty the estimate .091231 points to (18,2,10,78), while the endpoint first changes at 12.
 
 | Fixed-point rule, strict t above estimate | TP | FP | TN | FN | Accuracy | Balanced accuracy |
 |---|---:|---:|---:|---:|---:|---:|
@@ -42,7 +42,7 @@ Counts are images with any changed value. Scores and boxes had identical change 
 
 ## Measured CPU cost
 
-All 416 ordinary/probe pairs matched on every FP32 output byte (832 calls). On an i7-8700 the fresh run took 852.49 s wall. Summed session.run times were 383.54 s ordinary and 392.05 s tapped, including 37.70 and 38.54 s for the 32 references. The remainder includes input checks, startup, reductions, scoring and I/O. The private directory used 5.7 MiB. Observation JSONL SHA-256 was `2921a85afbdba125558cad2cd3f0ad88f0b91cc55ff1be0c2187d8e157a159ee`. See the draft for the larger transfer budget.
+All 416 ordinary/probe pairs matched on every FP32 output byte (832 calls). On an i7-8700 the fresh run took 852.49 s wall. Summed session.run times were 383.54 s ordinary and 392.05 s tapped, including 37.70 and 38.54 s for the 32 references. The remainder includes input checks, startup, reductions, scoring and I/O. The private directory used 5.7 MiB. Observation JSONL SHA-256 was `2921a85afbdba125558cad2cd3f0ad88f0b91cc55ff1be0c2187d8e157a159ee`. See the [T4 results](BOUNDARY_RESULTS.md#collection-and-verification) for the measured transfer cost.
 
 ## Design and provenance
 
@@ -56,7 +56,7 @@ Before any admission, all 32 Mask outputs, plans and point schedules were writte
 
 One row per admission, in collection order. Positions use zero-based head/y/x after the graph block number. Lists use pipes. `visual` and `active` list blocks with changed incoming vectors and active logits. `maximum`, `sigmoid` and `feature` compare FP32 bytes at each named tensor. `direct_wins` and `excess` count strict spare wins and give largest signed spare-minus-active logit on actual inputs at each block. `first_count` counts winning slots at the first changed maximum, with a coordinate for a singleton. The raw ledger keeps all such slots. `issues` flags disagreement on crossing, upper-side singleton localization, upstream consistency or output bypass.
 
-`output` lists changed fields. Scores and boxes cover all 33,600 locations. Winners use first argmax, members use inclusive .15, rank is stable descending, kept compares ordered (location,label) after class-aware .45 NMS, records includes FP32 scores and boxes before restoration. GT columns list annotation:old_location>new_location at IoU .50 and .75, with −1 for a miss. FP columns are signed count differences. Scoring uses [restoration and Pool](model/native/val_score.py), including COCO ignore handling and maxDets 100. Equal locations can have changed winning scores and boxes. The pilot records stage changes and assignment associations. Suppressor-level attribution and a prospective GT risk comparison belong to the formal draft.
+`output` lists changed fields. Scores and boxes cover all 33,600 locations. Winners use first argmax, members use inclusive .15, rank is stable descending, kept compares ordered (location,label) after class-aware .45 NMS, records includes FP32 scores and boxes before restoration. GT columns list annotation:old_location>new_location at IoU .50 and .75, with −1 for a miss. FP columns are signed count differences. Scoring uses [restoration and Pool](model/native/val_score.py), including COCO ignore handling and maxDets 100. Equal locations can have changed winning scores and boxes. The pilot records stage changes and assignment associations. Suppressor-level attribution and a prospective GT risk comparison appear in the [transfer study](BOUNDARY_RESULTS.md).
 
 ## Reproduce
 

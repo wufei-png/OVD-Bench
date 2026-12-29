@@ -129,6 +129,22 @@ The accelerated refit asserts every global boundary exceeds .08. The
 point scan uses all evaluated rows through .001. Reused images limit
 inference to this benchmark. Other decoder cells only explain mechanisms.
 
+### Post hoc breakdown of the 58 hits
+
+At .50 the 512-image comparison uses separate global cutoff refits for the original and filtered decoders. Count each old annotation once, including rank zero. Person accounts for 50 of the net 58 additional hits and consumes 27 additional FP. Other categories together save eight hits with 25 fewer FP.
+
+| Out-of-fold change vs global | Old hits recovered | Old hits lost | Net | FP before → after |
+|---|---:|---:|---:|---:|
+| Person | 53 | 3 | +50 | 176 → 203 |
+| Other categories | 41 | 33 | +8 | 1,857 → 1,832 |
+| Total | 94 | 36 | +58 | 2,033 → 2,035 |
+
+At the same **203 person FP**, the pooled original prefix keeps 527 versus 562 for the intervention. That hindsight contrast (+35) changes both the budget and the pooling rule relative to the original out-of-fold 512 person hits. Attributing the remaining 15 to budget alone would conflate these changes. At a fixed .15, the intervention loses 56 and recovers zero. The global-cutoff gain depends on reusing the FP savings.
+
+The paired refit interval describes this 512-image **procedure**, conditional on the partition. Its point estimate is 58/512 hits per image. Micro divides by 1,805 old hits and Macro weights the 78 supported categories equally. The finite-population SE applies to fixed per-image interventions such as .001 append. The 224-GT census answers a separate enumeration question. The [5,000-image decomposition](CANDIDATES.md#where-the-fp-budget-went) holds out-of-fold decisions fixed during resampling and uses the equal-box proxy. Its shared-budget +486 and realized −123 compare different policies and allocations. Neither estimates the effect of deploying the 512-image rule on new traffic.
+
+[Public calculation](tools/study_review.py) · [Annotation pairs](results/attribution/old.csv) · [FP by image](results/attribution/paired.csv)
+
 ## Capacity census and attribution
 
 The [CPU audit](CANDIDATES.md) found 480 old .50 hits still missed at

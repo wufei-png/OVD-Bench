@@ -10,6 +10,8 @@ near the same hit count. Validate each class and time the chosen policy.
 
 If old detections must survive, set a separate retention target. At the v8s FP count the best fixed set of class cutoffs retained **87.63%** of v8s hits at .50. Of 480 persistent misses, 452 lacked a qualifying same-class box anywhere in the returned 300. For World with fixed spare slots, repeat or exclude the spares throughout attention and remove them before label competition. Masking only block 12 nearly recovered the old hit set with encoded blanks, while 483 of 5,273 lost winners returned exactly. [Retention limits](REVIEW.md) · [Exact predictions](BLANK_FULL.md#rescue-is-not-equality)
 
+The [VOC transfer](BOUNDARY_RESULTS.md) supports empirical prediction of a first maximum change. Actual old-hit retention still needs re-matching. For YOLOE, the [class and context filters](UPGRADE.md) and [candidate intervention](ATTRIBUTION.md) failed joint protection. Keep separate prediction references for v8s and 26s. Profile their existing paths before changing execution.
+
 Start with one FP32 reference, the exact ordered words you intend to use and representative images. Save the labels, scores and boxes. Specify whether the service budget ends at ordered candidates, CPU NMS or final output. The numbers below use 1280², batch one, a 0.15 score cutoff and one class per location. Timings are medians unless stated otherwise.
 
 ```mermaid

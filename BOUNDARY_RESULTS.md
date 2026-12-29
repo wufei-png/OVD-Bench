@@ -111,6 +111,23 @@ The 135 images without eligible targets account for 1,620 structural negatives p
 
 [All risk baselines, same-direction, same-t and joint cells, support strata](results/boundary/voc/summary/risk.csv). Groups gt_2 and tp50_2 collect two or more. Count strata are descriptive point estimates. All reported intervals use 10,000 paired image bootstrap draws, PCG64 seed 20261227, percentile 95%, retaining directions, points and models. Undefined ratios stay undefined.
 
+## Post hoc checks
+
+The fixed grid contains 24 model × direction × t cells. Fifteen have only one observed outcome. In the nine with both outcomes, the image-specific forecast still got **2,304/2,304** right. These are repeated observations on 256 images. Selecting mixed cells uses the outcomes.
+
+A stronger baseline can use observed crossings on **other VOC images**. Assign zero-based sample position modulo five, keep images together, and take the median of (L+U)/2 on the other four folds separately for each model and direction. Predict change for t strictly above that median. Pool all six fixed points and both directions within each model.
+
+| Model | TP | FN | TN | FP | Balanced accuracy |
+|---|---:|---:|---:|---:|---:|
+| s | 1,792 | 232 | 1,048 | 0 | 94.27% |
+| m | 2,516 | 106 | 406 | 44 | 93.09% |
+
+This comparison measures the remaining image-specific information after adapting to the new checkpoint and direction. H2 used the prespecified development medians. The VOC median has access to treatment data and serves as a descriptive control.
+
+Of the 50 fixed-point .50 transitions, **34 losses** involved **14 images and 22 distinct GT** across checkpoints and strengths. Swapping scores alone reproduced 33 losses, including one also reproduced by the box swap. Only the joint change reproduced the remaining loss. The score swap reruns argmax, thresholding, ranking, suppression and assignment. It cannot identify threshold crossing alone as the cause. The small number of independent images limits inference about GT risk.
+
+[Recompute from public ledgers](tools/study_review.py) · [Image order](results/boundary/sample.csv)
+
 ## Collection and verification
 
 Scientific freeze `99f31cb`, pre-inference telemetry correction `9bd890d`. The first Pod spent 131 s including image staging and terminated at the driver query before graph initialization. voc02 succeeded with zero restarts. The collection host recorded the Mask seal, independent receipt and admission file creation at 04:42:25, 04:42:30 and 04:42:31 UTC. The independent host clock read about 19 s ahead. It recomputed the hash and confirmed the admission file was absent before sending its receipt. Every ordinary/tapped pair matched all 84 FP32 planes. CUDA placement counts were 249/249 and 295/295.
@@ -119,7 +136,7 @@ The 8-image projection was 5,896 s. The collector ran for 5,893.22 s, including 
 
 [Replay](tools/boundary_replay.py) verified the adaptive schedule, NMS parity and assignments in 107 s including disk reads. [Independent checks](tools/boundary_verify.py) rebuilt every text input, compared all matches and FP counts with COCOeval at both IoUs, and enumerated site differences. [Statistics](tools/boundary_stats.py) took 53 s. Private inputs, logs, features and raw tensors remain outside Git.
 
-Run from the repository root in the [study environment](REPRODUCE.md#padding-and-batch-study-environment). Suffixes 50/75 refer to IoU. Event strings use annotation:old_location>new_location with −1 for a miss. The four-block lists are ordered 12/15/18/21. The parents and kept fields compare first suppressor maps and ordered surviving IDs. Each row compares to Mask.
+Run from the repository root in the [study environment](REPRODUCE.md#padding-and-batch-study-environment). Suffixes 50/75 refer to IoU. Event strings use annotation:old_location>new_location with −1 for a miss. The four-block lists are ordered 12/15/18/21. In decisions.csv, parent and kept compare first suppressor maps and ordered surviving IDs. records compares kept FP32 bytes by location, restored compares surviving location sequences after clipping, tp counts Mask hits, and fp is the signed change from Mask. The archive retains dense Mask planes and the union of locations passing either threshold for admissions. Full-plane parity and upstream equalities rely on collection-time checks.
 
 ```bash
 export PYTHONPATH=.:model:model/native:tools OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1

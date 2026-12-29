@@ -74,6 +74,31 @@ done
 
 **Integration verification, December 27, 2026.** CPU checks covered v1.16's 450 sealed shards and 50 score manifests, the A1 review, v1.17 gate evidence and endpoint quality, timing and budgets, v1.18 A/B, Empty, D64, R4936 and closure. Matched identities, counts, verdicts and score seals reproduced. Across hosts the three-image FP64 trace decomposition differed in the `arithmetic` residual by at most 1.07 × 10⁻¹⁴, within the existing 10⁻¹¹ check. Two `omit_one_max` correlations in `results/empty/risk.csv` differed by about 1.11 × 10⁻¹⁶. The original reporting environment reproduced the published tables. Keep published values and check numerical diagnostics separately from exact identity, rank, decision and seal comparisons. GPU timings and detector observations come from the original runs.
 
+## December 29 verification
+
+Use a full clone. Public ledger checks need the [CPU dependencies](.github/workflows/check.yml). Run from the integrated root. Set NEW_SUMMARY to a fresh directory name. The statistics command creates it.
+
+```bash
+export PYTHONPATH=.:model:model/native:tools OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python tools/check_replay.py
+python tools/study_review.py
+python tools/boundary_stats.py results/boundary/voc "$NEW_SUMMARY"
+diff -qr results/boundary/voc/summary "$NEW_SUMMARY"
+python -m unittest test_boundary test_boundary_transfer test_upgrade test_candidates test_attribution
+```
+
+| Record | Freeze → report | Private CPU replay during integration |
+|---|---|---|
+| [World](BOUNDARY_RESULTS.md#collection-and-verification) | `99f31cb` → `9bd890d` → `c813978` | Regenerated both masked and tapped graphs, the prompt bank and the VOC manifest including COCO deduplication. Verified both log hashes and receipt, replayed 22,016 paired inputs and checked GT/FP at both IoUs with COCOeval. The [pilot](BOUNDARY_CPU.md#reproduce) CSV, VOC brackets, decisions, 31 slot discrepancies and all four summary tables matched byte for byte. |
+| [CPU filters](UPGRADE.md#reproduction) and [returned rows](CANDIDATES.md#reproduction) | `d8c753a` → `60fe143` → `d6c94ef` | Rebuilt the 5,000-image endpoint01 cache with the v1.17 replay tree. The cache, four returned-row arrays, policy fits, 1,000-draw intervals and category budget decomposition reproduced exactly. Recomputed host percentiles from the original 50,000 observations. |
+| [Dense head](ATTRIBUTION.md#replay-and-ledger-keys) | `894c779` → `c2b84ca` | Regenerated the probe graph and reference. Verified the draw and capture order, 752 sealed files, placement, monitor receipt, ranked gathers and bus fixture. Rebuilt the dense decoder arrays, effects, 2,000-draw intervals and six independent COCOeval checks. All deterministic engineering reports matched byte for byte. |
+
+The World amendment changed the driver utility environment and remaining deadline after a failed launch before inference. The scientific gates stayed fixed. The collection checks link ordinary and tapped outputs. The retained data allow independent replay of decisions, with only summaries of intermediate tensors. The empirical H1–H3 gates passed. The joint H4 risk comparison failed.
+
+The engineering studies support the negative joint verdict and the bounded capacity finding. The L4 pilot continued after parity and disk checks without separately recording CPU time before expansion. Treat this as a resource-reporting deviation. Host timings also had competing work. All timing, GPU execution, device isolation and repeatability evidence comes from the original collections. Integration used CPU replay only.
+
+For private engineering replay use a disposable integrated report checkout for `REPORT` and the historical `C17` in the [shell above](#frozen-archive-replay). Run the CPU filters first, then returned rows and dense attribution in that order. The report commands write into `REPORT/results`. The optional host timing command replaces `host.csv` with machine-specific samples. Skip it for byte comparisons. Keep the original acquisition, endpoint01 and VOC directories read-only.
+
 ## Docker
 
 Use Linux x86-64, GNU Make, Git, Docker and NVIDIA Container Toolkit. The image is pinned to NVIDIA's public TensorRT 24.02 release. Accept NVIDIA's applicable container terms before pulling it. The tested card was a T4 with driver 570.133.07. Expose a single GPU and keep it idle during timing. Allow several GB for downloads and intermediates, plus Docker's image storage. A first run includes engine building and can take tens of minutes.

@@ -2,7 +2,7 @@
 
 **Independent review of v1.16–v1.18 · December 27, 2026.** On COCO val2017, an oracle choosing a separate cutoff for each category could keep at most **15,625 of 17,831** v8s hits after the 26s upgrade at the v8s false-positive budget. For World with encoded blanks it could keep **7,988 of 9,443** masked hits. Excluding blanks from block 12 alone kept **9,441** at slightly lower FP. These are three different interventions at GT IoU .50. The two oracle bounds below are new post hoc CPU results.
 
-The scientific opportunity is to predict where an unused text row first alters a visual feature and when that perturbation can change a detection. The immediate deployment question is whether a policy using information beyond class and score can protect previously matched objects at acceptable cost. [Next experiments](ROADMAP.md#next-two-studies) · [Archive replay](REPRODUCE.md#frozen-archive-replay)
+**December 29 follow-up.** The [VOC study](BOUNDARY_RESULTS.md) localized the first maximum change but failed the joint GT risk comparison. [Nested calibration](UPGRADE.md) and [dense candidate attribution](ATTRIBUTION.md) failed the joint retention gates. [Next experiments](ROADMAP.md#next-two-studies) · [Archive replay](REPRODUCE.md#frozen-archive-replay)
 
 ## A limit on threshold adjustment
 
