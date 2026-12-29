@@ -64,3 +64,13 @@ class Transfer(unittest.TestCase):
         self.assertEqual(result["unique"], 1)
         rows.extend([dict(t=0.7999, kind="low", first=None), measure(0.8001, "high")])
         self.assertEqual(surfaces(plan, rows, origin)["status"], "reversal")
+
+    def test_risk_groups_tied_scores_before_precision(self):
+        from boundary_stats import grouped_ap
+
+        scores = np.array([1.0, 1.0, 0.0, 0.0])
+        labels = np.array([True, False, True, False])
+        ids = np.array([0, 1, 0, 1])
+        weights = np.array([[1, 1], [1, 2], [1, 0], [0, 1]])
+        values = grouped_ap(labels, scores, ids, weights)
+        np.testing.assert_allclose(values, [0.5, 1 / 3, np.nan, np.nan])
