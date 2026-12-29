@@ -1,15 +1,23 @@
-# Proposed L4 experiment · YOLOE-26s candidate attribution
+# Frozen L4 experiment · YOLOE-26s candidate attribution
 
-**Pending approval.** The CPU [returned-row study](CANDIDATES.md) closes
-calibration. This proposal concerns production and diagnostic outputs of
-the same one-to-one head. It supplies no authorization for a GPU job.
-No endpoint timing, new learned policy or one-to-many head is in scope.
+**Approved for 752 unique images.** The CPU [returned-row study](CANDIDATES.md) closes
+calibration. This study concerns production and diagnostic outputs of
+the same one-to-one head. No endpoint timing, new learned policy or one-to-many head is in scope.
 
 ## Estimands and frozen images
 
 Use the original v1.17 5,000-image order, prompts and v8s .15 old-hit set.
 Reference production 26s at inclusive .15, .10 and .001, primary GT IoU .50,
 secondary .75. Count distinct nonignored (image, COCO category, GT) keys.
+
+The primary engineering contrast is the paired change in retained old hits
+per image on the 512-image probability sample at the v8s FP50 budget.
+Within the production 300 keep only the first returned pair per true
+position (archived tie order), without refill. Then apply historical
+class-aware .45 NMS and rematch. Compare with the production global rule.
+Apply the identical procedure grouping by padded xyxy for the proxy check.
+All other decoder contrasts serve mechanism attribution only. Lock these
+choices before acquisition. No winner selection from the sweep.
 
 1. **Capacity mechanism.** Census all 224 persistent .50 misses on all
    213 filled images. Primary count is recovered GT after extending only
@@ -128,6 +136,15 @@ A loss of that pair alone need not remove all opportunities.
 | Suppression | Run each decoder with and without stable class-aware .45 NMS after its capacity choice, before clipping, on the historical FP32 xywh path. Log suppressor IDs. Never refill after NMS. |
 | Evaluator and assignment | Apply stable score order, restoration, clipping, maxDets 100 per image/category and historical COCO crowd/ignore matching afresh. As diagnostics remove the evaluator cap up to the number of valid rows and track rank displacement, duplicate matches and conflicts separately. Keep standard maxDets for AP and advancement. |
 
+Evaluate .15 and .10 fixed-floor append controls before attributing any
+engineering effect to capacity. Freeze label indices 0–79, feature levels
+[0,25600), [25600,32000), [32000,33600), and the assignment key above.
+Report correct-label support by cutoff across all well-localized positions
+and how often they survive position ranking, pair capacity, winning-class
+selection and matching. Stratify the persistent targets and all old hits.
+For the uncapped evaluator diagnostic compute greedy assignment on all valid
+rows. Other metrics retain maxDets 100.
+
 For uncapped ties preserve production order on retained pairs, then increasing
 position and label among extra pairs. For direct ranking also compute canonical
 position/label tie order throughout. Compare boundary sets and rank order,
@@ -154,8 +171,15 @@ counts or attribute location identities across v8s and 26s.
   comparator. No policy fitting on target-only images. Preserve original
   ordering and scores for evaluation. A budget-fit change combines a
   decoder intervention with changing the cutoff.
-- Primary population estimand is append-only change in old hits/image at
-  .001. Also estimate paired change at matched budget. Publish paired
+- Use the .001 append contrast for capacity attribution. Use the prespecified
+  engineering contrast above for quality decisions. Report realized FP
+  alongside the paired change, including any held-out deficit or excess.
+  Additionally match pooled global FP in hindsight. Report Micro as the
+  ratio of total common to total old hits, Macro as the unweighted mean of
+  per-category ratios over categories with old support. Macro and sparse
+  categories in the random sample are descriptive. Keep the prior priority
+  checks and P0 verdict. The separate 5,000-image budget decomposition
+  conditions on frozen out-of-fold decisions. Publish paired
   95% marginal intervals resampling images within the five folds 2,000
   times (PCG64 11903), keeping copies together and refitting FP cutoffs.
   Report sample counts and per-image changes before any 5,000-image scaling.
