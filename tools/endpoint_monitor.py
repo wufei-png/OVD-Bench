@@ -1,10 +1,11 @@
 import os, json, subprocess, time, ctypes as c, sys
 from pathlib import Path
+from endpoint_cpu import process_cpu, interference
 
-uuid, uid, cpu = sys.argv[1:]
+uuid, uid, cpu, sibling_groups = sys.argv[1:]
+groups = json.loads(sibling_groups)
 os.sched_setaffinity(0,{1,2})
-cores=[int(x) for x in cpu.split(',')]
-cores += [x+64 for x in cores]
+cores=[x for group in groups for x in group]
 
 def read(*args):
     return subprocess.check_output(args,text=True,timeout=3).strip()
@@ -55,6 +56,8 @@ try:
     origin=time.monotonic()
     prev=origin
     idx=0
+    previous=None
+    external_streak=wait_streak=0
     while not Path('stop').exists():
         now=time.monotonic()
         gap=now-prev
@@ -63,13 +66,29 @@ try:
         state["owners"]=ownership()
         if state["owners"]!=[dict(uid=uid,restarts=[0])]:state["reasons"].append("allocation/restart")
         if gap>2:state["reasons"].append("monitor gap")
-        print(json.dumps(dict(state,ts=now)),flush=True)
+        state["ts"]=now
+        if len(state["tasks"])==1 and state["tasks"][0][1]:
+            try:
+                state["own_cpu"]=process_cpu(state["tasks"][0][0])
+            except FileNotFoundError:
+                state["cpu_transition"]=True
+        metric=interference(previous,state,groups,os.sysconf("SC_CLK_TCK"))
+        state["interference"]=metric
+        external_streak=external_streak+1 if metric and max(metric["external"])>=.20 else 0
+        wait_streak=wait_streak+1 if metric and metric["wait"]>=.05 else 0
+        if external_streak>=3:state["reasons"].append("sustained foreign CPU occupancy")
+        if wait_streak>=3:state["reasons"].append("sustained thread scheduling wait")
+        if metric and metric["throttle"]:state["reasons"].append("CPU cgroup throttled")
+        previous=state
+        print(json.dumps(state),flush=True)
         if state["reasons"]:
             Path("overlap").write_text(json.dumps(dict(state,ts=now)))
             raise RuntimeError(state["reasons"])
         idx+=1
         time.sleep(max(0,origin+idx-time.monotonic()))
-    print(json.dumps(dict(ts=time.monotonic(),final_owners=ownership())),flush=True)
+    final=ownership()
+    print(json.dumps(dict(ts=time.monotonic(),final_owners=final)),flush=True)
+    if final!=[dict(uid=uid,restarts=[0])]:raise RuntimeError("exit ownership")
 except BaseException as error:
     if not Path("overlap").exists():
         Path("overlap").write_text(json.dumps(dict(ts=time.monotonic(),reason=repr(error))))
