@@ -44,6 +44,10 @@ Examples from real outputs:
 * 001781 F=0 bicycle. Delete 32712, releasing 32671 and 32714. The surviving 32718 remains. GT 143 gains a hit at both IoUs, with no original hit to lose.
 * 008798 F=0 bus. Delete 32945. Prefix [29313,32978] remains and 32946 replaces the deleted row. One reference match in the prefix stays exact, GT 780 switches at both IoUs.
 
+## Additional .50 deletion audit
+
+Among the 533 interventions deleting a reference-matched location, the same GT was matched by another location in 512 and lost in 21. One additional loss occurred at a different location: image 009182, F=1, delete 32549, and released candidate 32589 re-suppresses original location 32782 (GT 802). The retained sequence changes from [32549,26543,26629,32807,32478,32782] to [32589,26543,26629,32807,32478]. These counts describe the artificial single-deletion interventions only.
+
 ## Reproduction
 
 Read-only replay verifies input manifest, both sealed ledgers and each dense plane hash. For each of 6,144 natural groups compare both survivor sequences against the collected cells. For each deletion compare native and NumPy NMS, kept bytes before the first removed survivor, and prefix hits against full old and new matches at both IoUs. The public tables retain original and resulting sequences, prefix lengths and all eligible GT transitions. Full replay requires the private inputs and dense archives. Public summary needs only the CSVs.
