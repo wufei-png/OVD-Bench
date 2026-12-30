@@ -46,3 +46,7 @@ Stage separately, reserve 32 GiB host RAM and 15 GiB scratch per stage, stream t
 ## Novelty and limits
 
 The earlier [review](EXPANSION_CPU.md#independent-assessment-of-the-contribution) already identifies fixed-conditioning methods, score interference and factorial interventions in the literature. The deletion prefix result is a direct consequence of greedy NMS and sequential matching, with limited theoretical novelty by itself. The opportunity is to use its exact domain to measure coverage, select prospective competition-exposed examples without admission outcomes, test the remaining prediction errors, and quantify an actually deployed restricted-fusion/new-output tradeoff against both endpoints. A single partial mask with no repeatable benefit would leave a bounded empirical negative result. Wider generalization or claims of a new method require new evidence. No current GPU experiment is authorized by this proposal.
+
+## Compact development screen outcome
+
+The approved [compact screen](EXPANSION_SCREEN.md) superseded the larger proposed development stage. [Results](EXPANSION_SCREEN_RESULTS.md) show two train P images and zero for the other words. The 35-image gate failed, closing this design before admitted fusion or formal evaluation.
