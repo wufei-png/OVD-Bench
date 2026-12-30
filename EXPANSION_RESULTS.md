@@ -123,3 +123,7 @@ cmp "$CPU_CSV" results/expansion/cpu_competition.csv
 ```
 
 Each [competition row](results/expansion/person01/competition.csv) holds one image and F. Events encode location, old class ID and either `suppressed` or the original disposition at .50 and .75, separated by colons. `parent_changes` counts retained old candidates whose first suppressor changed, including transitions to and from a survivor. `remaining_kept` counts old NMS survivors after competition. Removed match locations can be rescued by other locations. `lost` uses fresh GT assignment. The public tables support count and uncertainty checks. Full tensor parity and upstream checks rely on the collection-time evidence.
+
+## Subsequent offline analysis
+
+[Fixed-fusion NMS prefix proof and exhaustive single-candidate deletion replay](EXPANSION_PREFIX.md) · [Independent development design and cost](EXPANSION_NEXT.md).
