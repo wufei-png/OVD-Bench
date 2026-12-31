@@ -74,6 +74,18 @@ done
 
 **Integration verification, December 27, 2026.** CPU checks covered v1.16's 450 sealed shards and 50 score manifests, the A1 review, v1.17 gate evidence and endpoint quality, timing and budgets, v1.18 A/B, Empty, D64, R4936 and closure. Matched identities, counts, verdicts and score seals reproduced. Across hosts the three-image FP64 trace decomposition differed in the `arithmetic` residual by at most 1.07 × 10⁻¹⁴, within the existing 10⁻¹¹ check. Two `omit_one_max` correlations in `results/empty/risk.csv` differed by about 1.11 × 10⁻¹⁶. The original reporting environment reproduced the published tables. Keep published values and check numerical diagnostics separately from exact identity, rank, decision and seal comparisons. GPU timings and detector observations come from the original runs.
 
+## January 1 integration
+
+Use this integrated checkout for the post hoc scripts. Preserve the original collection commits and their stops.
+
+| Study | Freeze → report | Offline checks |
+|---|---|---|
+| World person | 3a26fdb → b7eae03, 9b71eae | [Public estimates and private four-cell replay](EXPANSION_RESULTS.md#public-verification-and-private-replay) · [Prefix and deletions](EXPANSION_PREFIX.md#reproduction) |
+| Three-word development | 6d50216 → 7cb0e4c | [Screen verification](EXPANSION_SCREEN_RESULTS.md#evidence-and-replay) · [Post hoc grouped replay of both archives](EXPANSION_GROUPS.md#reproduction) |
+| Endpoint discovery | a0e1e2e + bd223f4 → 4f74270, fed48d9 → 8fb3772, dfd8ce0 → 2285bf1 | [Receipts and path03 counter replay](PATH_REVIEW.md) |
+
+Public files include input digests, image identifiers, derived VOC boxes and difficult flags in the [development manifest](results/expansion/screen_dev.json), detection summaries and sanitized resource counters. Keep source images, XML, model artifacts, dense arrays, host and scheduler identities, deployment configuration and raw traces private. Public statistics can be verified without a device. The sealed tensor and CPU accounting checks require their respective private archives.
+
 ## December 29 verification
 
 Use a full clone. Public ledger checks need the [CPU dependencies](.github/workflows/check.yml). Run from the integrated root. Set NEW_SUMMARY to a fresh directory name. The statistics command creates it.

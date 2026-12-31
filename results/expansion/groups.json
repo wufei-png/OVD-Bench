@@ -1,0 +1,778 @@
+{
+  "motorcycle/50/01": {
+    "images": 512,
+    "iou50": {
+      "FF": 4,
+      "FT": 3,
+      "TF": 3
+    },
+    "iou75": {
+      "FF": 1,
+      "FT": 2
+    },
+    "new_fp": 21,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 27,
+    "old_fp": 265,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 244
+  },
+  "motorcycle/50/free": {
+    "images": 512,
+    "iou50": {
+      "FF": 12,
+      "FT": 16,
+      "IF": 1,
+      "TF": 6
+    },
+    "iou75": {
+      "FF": 9,
+      "FT": 16,
+      "IF": 1,
+      "TF": 3
+    },
+    "new_fp": 30,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 1,
+    "new_tp": 27,
+    "old_fp": 280,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 244,
+    "same": {
+      "FF": 4,
+      "FT": 2,
+      "IF": 1,
+      "TF": 1
+    }
+  },
+  "motorcycle/50/join": {
+    "images": 512,
+    "iou50": {
+      "FF": 7,
+      "FT": 15,
+      "TF": 3
+    },
+    "iou75": {
+      "FF": 5,
+      "FT": 15
+    },
+    "new_fp": 21,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 27,
+    "old_fp": 280,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 244,
+    "same": {
+      "FF": 1,
+      "FT": 1
+    }
+  },
+  "motorcycle/75/01": {
+    "images": 512,
+    "iou50": {
+      "FF": 8,
+      "FT": 1,
+      "TF": 1
+    },
+    "iou75": {
+      "FF": 3
+    },
+    "new_fp": 36,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 13,
+    "old_fp": 366,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 151
+  },
+  "motorcycle/75/free": {
+    "images": 512,
+    "iou50": {
+      "FF": 24,
+      "FT": 8,
+      "TF": 3
+    },
+    "iou75": {
+      "FF": 19,
+      "FT": 8,
+      "TF": 2
+    },
+    "new_fp": 45,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 13,
+    "old_fp": 381,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 151,
+    "same": {
+      "FF": 7,
+      "FT": 1
+    }
+  },
+  "motorcycle/75/join": {
+    "images": 512,
+    "iou50": {
+      "FF": 16,
+      "FT": 8,
+      "TF": 1
+    },
+    "iou75": {
+      "FF": 12,
+      "FT": 8
+    },
+    "new_fp": 36,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 13,
+    "old_fp": 381,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 151,
+    "same": {
+      "FF": 1,
+      "FT": 1
+    }
+  },
+  "person/50/01": {
+    "both_hits": [
+      [
+        "002398",
+        32699,
+        32621,
+        0.5901086918128484
+      ],
+      [
+        "008996",
+        32857,
+        32662,
+        0.5618315854702106
+      ]
+    ],
+    "images": 512,
+    "iou50": {
+      "FF": 19,
+      "FI": 2,
+      "FT": 7,
+      "TF": 5,
+      "TT": 2
+    },
+    "iou75": {
+      "FF": 8,
+      "FI": 1,
+      "FT": 1,
+      "TF": 2
+    },
+    "new_fp": 209,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 381,
+    "old_fp": 307,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 266
+  },
+  "person/50/free": {
+    "both_hits": [
+      [
+        "002398",
+        32699,
+        32621,
+        0.5901086918128484
+      ],
+      [
+        "008996",
+        32857,
+        32662,
+        0.5618315854702106
+      ]
+    ],
+    "images": 512,
+    "iou50": {
+      "FF": 24,
+      "FI": 2,
+      "FT": 10,
+      "IF": 1,
+      "TF": 8,
+      "TT": 2
+    },
+    "iou75": {
+      "FF": 13,
+      "FI": 1,
+      "FT": 4,
+      "IF": 1,
+      "TF": 5
+    },
+    "new_fp": 213,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 381,
+    "old_fp": 312,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 266,
+    "same": {
+      "TF": 2
+    }
+  },
+  "person/50/join": {
+    "both_hits": [
+      [
+        "002398",
+        32699,
+        32621,
+        0.5901086918128484
+      ],
+      [
+        "008996",
+        32857,
+        32662,
+        0.5618315854702106
+      ]
+    ],
+    "images": 512,
+    "iou50": {
+      "FF": 21,
+      "FI": 2,
+      "FT": 10,
+      "IF": 1,
+      "TF": 5,
+      "TT": 2
+    },
+    "iou75": {
+      "FF": 10,
+      "FI": 1,
+      "FT": 4,
+      "IF": 1,
+      "TF": 2
+    },
+    "new_fp": 209,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 381,
+    "old_fp": 312,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 266
+  },
+  "person/75/01": {
+    "images": 512,
+    "iou50": {
+      "FF": 27,
+      "FI": 1,
+      "FT": 3,
+      "TF": 4
+    },
+    "iou75": {
+      "FF": 9,
+      "FI": 1,
+      "TF": 2
+    },
+    "new_fp": 334,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 274,
+    "old_fp": 420,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 170
+  },
+  "person/75/free": {
+    "images": 512,
+    "iou50": {
+      "FF": 35,
+      "FI": 1,
+      "FT": 5,
+      "TF": 6
+    },
+    "iou75": {
+      "FF": 17,
+      "FI": 1,
+      "FT": 2,
+      "TF": 4
+    },
+    "new_fp": 338,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 274,
+    "old_fp": 426,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 170,
+    "same": {
+      "FF": 1,
+      "TF": 1
+    }
+  },
+  "person/75/join": {
+    "images": 512,
+    "iou50": {
+      "FF": 31,
+      "FI": 1,
+      "FT": 5,
+      "TF": 4
+    },
+    "iou75": {
+      "FF": 13,
+      "FI": 1,
+      "FT": 2,
+      "TF": 2
+    },
+    "new_fp": 334,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 274,
+    "old_fp": 426,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 170
+  },
+  "sheep/008343": {
+    "parent01": null,
+    "rows": {
+      "01": [
+        [
+          32703,
+          1,
+          0.6274676991539427
+        ]
+      ],
+      "free": [
+        [
+          32703,
+          1,
+          0.6274676991539427
+        ],
+        [
+          32703,
+          7,
+          0.6274676991539427
+        ]
+      ],
+      "join": [
+        [
+          32703,
+          1,
+          0.6274676991539427
+        ]
+      ]
+    },
+    "scores": {
+      "32703": [
+        0.7182828187942505,
+        0.2581372857093811
+      ]
+    }
+  },
+  "sheep/50/01": {
+    "images": 512,
+    "iou50": {
+      "FF": 15,
+      "FT": 2,
+      "TF": 4
+    },
+    "iou75": {
+      "FF": 11,
+      "FT": 2,
+      "TF": 4
+    },
+    "new_fp": 32,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 20,
+    "old_fp": 272,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 244
+  },
+  "sheep/50/free": {
+    "images": 512,
+    "iou50": {
+      "FF": 28,
+      "FI": 1,
+      "FT": 10,
+      "TF": 15
+    },
+    "iou75": {
+      "FF": 22,
+      "FI": 1,
+      "FT": 10,
+      "TF": 15
+    },
+    "new_fp": 49,
+    "new_gain": [
+      [
+        "008343",
+        1,
+        32703
+      ]
+    ],
+    "new_loss": [],
+    "new_switch": 2,
+    "new_tp": 21,
+    "old_fp": 280,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 1,
+    "old_tp": 244,
+    "same": {
+      "FF": 4,
+      "FT": 1
+    }
+  },
+  "sheep/50/join": {
+    "images": 512,
+    "iou50": {
+      "FF": 17,
+      "FT": 8,
+      "TF": 4
+    },
+    "iou75": {
+      "FF": 13,
+      "FT": 8,
+      "TF": 4
+    },
+    "new_fp": 32,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 20,
+    "old_fp": 280,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 1,
+    "old_tp": 244
+  },
+  "sheep/75/01": {
+    "images": 512,
+    "iou50": {
+      "FF": 16,
+      "FT": 1,
+      "TF": 4
+    },
+    "iou75": {
+      "FF": 12,
+      "FT": 1,
+      "TF": 4
+    },
+    "new_fp": 36,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 17,
+    "old_fp": 373,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 151
+  },
+  "sheep/75/free": {
+    "images": 512,
+    "iou50": {
+      "FF": 34,
+      "FI": 1,
+      "FT": 6,
+      "TF": 13
+    },
+    "iou75": {
+      "FF": 28,
+      "FI": 1,
+      "FT": 6,
+      "TF": 13
+    },
+    "new_fp": 54,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 1,
+    "new_tp": 17,
+    "old_fp": 381,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 1,
+    "old_tp": 151,
+    "same": {
+      "FF": 5
+    }
+  },
+  "sheep/75/join": {
+    "images": 512,
+    "iou50": {
+      "FF": 19,
+      "FT": 6,
+      "TF": 4
+    },
+    "iou75": {
+      "FF": 15,
+      "FT": 6,
+      "TF": 4
+    },
+    "new_fp": 36,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 17,
+    "old_fp": 381,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 1,
+    "old_tp": 151
+  },
+  "train/005737": {
+    "parent01": 32512,
+    "rows": {
+      "01": [
+        [
+          32550,
+          6,
+          0.5059197351560396
+        ]
+      ],
+      "free": [
+        [
+          32551,
+          6,
+          0.4598293092854637
+        ]
+      ],
+      "join": [
+        [
+          32551,
+          6,
+          0.4598293092854637
+        ]
+      ]
+    },
+    "scores": {
+      "32550": [
+        0.28310441970825195,
+        0.24264997243881226
+      ],
+      "32551": [
+        0.2994092106819153,
+        0.31256014108657837
+      ]
+    }
+  },
+  "train/50/01": {
+    "images": 512,
+    "iou50": {
+      "FF": 5,
+      "IF": 1,
+      "TF": 4
+    },
+    "iou75": {
+      "FF": 4,
+      "TF": 3
+    },
+    "new_fp": 38,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 26,
+    "old_fp": 270,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 243
+  },
+  "train/50/free": {
+    "images": 512,
+    "iou50": {
+      "FF": 16,
+      "FT": 5,
+      "IF": 1,
+      "TF": 9
+    },
+    "iou75": {
+      "FF": 14,
+      "FT": 5,
+      "TF": 8
+    },
+    "new_fp": 46,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 26,
+    "old_fp": 280,
+    "old_gain": [
+      [
+        "007156",
+        2,
+        32749
+      ],
+      [
+        "001953",
+        1,
+        32651
+      ]
+    ],
+    "old_loss": [
+      [
+        "005737",
+        1,
+        32550
+      ]
+    ],
+    "old_switch": 0,
+    "old_tp": 244,
+    "same": {
+      "FF": 3,
+      "FT": 1,
+      "TF": 1
+    }
+  },
+  "train/50/join": {
+    "images": 512,
+    "iou50": {
+      "FF": 10,
+      "FT": 5,
+      "IF": 1,
+      "TF": 5
+    },
+    "iou75": {
+      "FF": 9,
+      "FT": 5,
+      "TF": 4
+    },
+    "new_fp": 38,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 26,
+    "old_fp": 280,
+    "old_gain": [
+      [
+        "007156",
+        2,
+        32749
+      ],
+      [
+        "001953",
+        1,
+        32651
+      ]
+    ],
+    "old_loss": [
+      [
+        "005737",
+        1,
+        32550
+      ]
+    ],
+    "old_switch": 0,
+    "old_tp": 244,
+    "same": {
+      "FF": 3,
+      "FT": 1,
+      "TF": 1
+    }
+  },
+  "train/75/01": {
+    "images": 512,
+    "iou50": {
+      "FF": 7,
+      "IF": 1,
+      "TF": 2
+    },
+    "iou75": {
+      "FF": 5,
+      "TF": 2
+    },
+    "new_fp": 54,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 10,
+    "old_fp": 370,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 151
+  },
+  "train/75/free": {
+    "images": 512,
+    "iou50": {
+      "FF": 25,
+      "FT": 2,
+      "IF": 1,
+      "TF": 3
+    },
+    "iou75": {
+      "FF": 22,
+      "FT": 2,
+      "TF": 3
+    },
+    "new_fp": 62,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 10,
+    "old_fp": 381,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 151,
+    "same": {
+      "FF": 5
+    }
+  },
+  "train/75/join": {
+    "images": 512,
+    "iou50": {
+      "FF": 16,
+      "FT": 2,
+      "IF": 1,
+      "TF": 2
+    },
+    "iou75": {
+      "FF": 14,
+      "FT": 2,
+      "TF": 2
+    },
+    "new_fp": 54,
+    "new_gain": [],
+    "new_loss": [],
+    "new_switch": 0,
+    "new_tp": 10,
+    "old_fp": 381,
+    "old_gain": [],
+    "old_loss": [],
+    "old_switch": 0,
+    "old_tp": 151,
+    "same": {
+      "FF": 5
+    }
+  }
+}

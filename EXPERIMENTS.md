@@ -56,9 +56,12 @@ The [v1.16–v1.18 review](REVIEW.md) holds the reference at .15 and computes th
 | Can competition forecast which old hits disappear when adding person? | [CPU and prior work](EXPANSION_CPU.md) · [Freeze](EXPANSION_PROTOCOL.md) · [World-s T4](EXPANSION_RESULTS.md) | Zero positive forecasts on 266 .50 hits. Fusion lost three and gained four. [Public verification](EXPANSION_RESULTS.md#public-verification-and-private-replay). |
 | Can 26s keep old hits at the v8s FP budget? | [CPU freeze](UPGRADE_PROTOCOL.md) · [Nested refits](UPGRADE.md) · [Returned rows and class budgets](CANDIDATES.md) | No joint pass. Cutoff selection and category spending both affect retention. |
 | Which losses can extra candidates reverse? | [L4 freeze](CANDIDATE_PROTOCOL.md) · [Attribution](ATTRIBUTION.md) | 25/480 at .001 by append. Deletion plus NMS lost to locked class on the 512 draw and failed .75 protections. |
-| Which costs can be removed at exact B=1 parity? | [Protocol](ENDPOINT_PATH.md) · [path01 stop](ENDPOINT_PATH_RESULTS.md) | A power cap invalidated the first A/A group. No stability verdict or candidate. |
+| Does losing a label winner bound downstream damage? | [Prefix and deletion replay](EXPANSION_PREFIX.md) · [Development design](EXPANSION_NEXT.md) · [Freeze](EXPANSION_SCREEN.md) · [Screen](EXPANSION_SCREEN_RESULTS.md) | At most two predicted-loss images versus 35 required. No admission. |
+| What does strict retention cost? | [Post hoc F=0 replay](EXPANSION_GROUPS.md) · [Counts](results/expansion/groups.json) | Free adds one sheep hit at .50 over Join, none at .75. |
+| Which costs can be removed at exact B=1 parity? | [Freeze](ENDPOINT_PATH.md) · [01](ENDPOINT_PATH_RESULTS.md) · [02 amendment](PATH02_PROTOCOL.md) · [02](PATH02_RESULTS.md) · [03 amendment](PATH03_PROTOCOL.md) · [03](PATH03_RESULTS.md) · [CPU review](PATH_REVIEW.md) | Power stop, CPU preflight failure, sustained occupancy stop. No production trace or candidate. |
+| How many exact responses arrive on time? | [Open-loop design](GOODPUT.md) | Pending workload and deadlines. No service results. |
 
-[Integration checks and replay](REPRODUCE.md#december-29-verification) · [Post hoc calculations](tools/study_review.py)
+[January integration](REPRODUCE.md#january-1-integration) · [December replay](REPRODUCE.md#december-29-verification) · [Post hoc calculations](tools/study_review.py)
 
 ## Open experiments
 
