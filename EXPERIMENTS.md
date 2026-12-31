@@ -53,6 +53,7 @@ The [v1.16–v1.18 review](REVIEW.md) holds the reference at .15 and computes th
 | Question | Evidence | Decision |
 |---|---|---|
 | Where does unused padding first change World? | [CPU pilot](BOUNDARY_CPU.md) · [Freeze](BOUNDARY_PROTOCOL.md) · [VOC transfer](BOUNDARY_RESULTS.md) | H1–H3 passed on both checkpoints. The secondary risk proxy failed its joint comparison. |
+| Can competition forecast which old hits disappear when adding person? | [CPU and prior work](EXPANSION_CPU.md) · [Freeze](EXPANSION_PROTOCOL.md) · [World-s T4](EXPANSION_RESULTS.md) | Zero positive forecasts on 266 .50 hits. Fusion lost three and gained four. [Public verification](EXPANSION_RESULTS.md#public-verification-and-private-replay). |
 | Can 26s keep old hits at the v8s FP budget? | [CPU freeze](UPGRADE_PROTOCOL.md) · [Nested refits](UPGRADE.md) · [Returned rows and class budgets](CANDIDATES.md) | No joint pass. Cutoff selection and category spending both affect retention. |
 | Which losses can extra candidates reverse? | [L4 freeze](CANDIDATE_PROTOCOL.md) · [Attribution](ATTRIBUTION.md) | 25/480 at .001 by append. Deletion plus NMS lost to locked class on the 512 draw and failed .75 protections. |
 
@@ -60,7 +61,7 @@ The [v1.16–v1.18 review](REVIEW.md) holds the reference at .15 and computes th
 
 ## Open experiments
 
-The [roadmap](ROADMAP.md#next-two-studies) prioritizes one real vocabulary expansion with independent fusion and competition switches, and a profile of both YOLOE endpoints followed by at most one exact execution change. [Offered-load testing](ROADMAP.md#later-milestones) needs a workload and deadlines.
+The [vocabulary expansion](EXPANSION_RESULTS.md) closed after 512 images. The [roadmap](ROADMAP.md#next-two-studies) also covers profiling both YOLOE endpoints followed by at most one exact execution change. [Offered-load testing](ROADMAP.md#later-milestones) needs a workload and deadlines.
 
 ## Evidence recovered in v1.12.0
 

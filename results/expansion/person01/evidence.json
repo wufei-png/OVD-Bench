@@ -1,0 +1,67 @@
+{
+  "cpu": false,
+  "forecast.jsonl": "0523f39d9946c695547b8357a3b69882830fddc02454033b5338f23dbd9d6b34",
+  "inputs": "00b4ce904a4533189a3e8f026c266b5e5f054fb1ef2172c7ca6868e8aeb566c5",
+  "observed.jsonl": "e0e5605fd5251f086daecccdc5c35f280d6e6766364722deb4ae3af55553a273",
+  "placement": [
+    249,
+    249
+  ],
+  "rss_kib": 1030572,
+  "seconds": 506.4046942554414,
+  "id": "person01",
+  "freeze": "3a26fdb19f2a65f660c61b64fb9e3d6893106e6b",
+  "launcher": "25b7e4ecdb0efa75121aadd29a0750f3656bc78c1a76dc566564159e96ceb384",
+  "archive": "11543f3df17ad12819e89721f40fc0ab3270b3e0790595ba629093944b63983d",
+  "collector": "a4903d11e2766442a9ef053b64f4a462c85632c838acdac214e7e5891b55f6d1",
+  "decoder": "a4ee7ef2e6d90905878215fd52bdc397d907baf010d0c21de73564de77cd3094",
+  "receipt_code": "076d9093a9ac97044616c7899f460bd307a5f40bfdfa88586a4bf8c97baba335",
+  "pod_manifest": "6b7cc8bc4e63cb88b61914358831edcefeac3256b8e58af1bcab2ca800ebaea1",
+  "collector_log": "d80cd577380d1cb2119b5c44b5e22e9c710459ee3322be5cb8498d6da0666603",
+  "image_digest": "sha256:9215532847249880e40ac82240d0bd1aa7de2aeeee5990e3a5e119e6e99e36d6",
+  "receipt": {
+    "utc": "2026-12-29T10:37:28.640357+00:00",
+    "images": 512,
+    "sha256": "0523f39d9946c695547b8357a3b69882830fddc02454033b5338f23dbd9d6b34",
+    "observations_absent": true
+  },
+  "collector_utc": {
+    "pod_start": "2026-12-29T10:32:31Z",
+    "container_start": "2026-12-29T10:32:32Z",
+    "container_end": "2026-12-29T10:40:59Z",
+    "seal": "2026-12-29T10:37:02.588936200Z",
+    "receipt": "2026-12-29T10:37:10.572975411Z",
+    "observed.jsonl": "2026-12-29T10:37:10.652975804Z",
+    "first_f1_dense": "2026-12-29T10:37:11.159978294Z"
+  },
+  "restarts": 0,
+  "exit": 0,
+  "pod_seconds": 508.0,
+  "python": "3.10.12",
+  "ort": "1.20.2",
+  "numpy": "1.26.4",
+  "onnx": "1.16.0",
+  "pillow": "11.3.0",
+  "pycocotools": "2.0.7",
+  "device": "Tesla T4, 0 MiB, 570.133.07",
+  "vram_mib": 2197,
+  "init_seconds": 1.004877919331193,
+  "first_projection_seconds": 585.4300136808306,
+  "calls": {
+    "F0_control": 512,
+    "F0_ordinary": 512,
+    "F0_probe": 512,
+    "F1_ordinary": 512,
+    "F1_probe": 512
+  },
+  "call_seconds": {
+    "F0_control": 21.96179406158626,
+    "F0_ordinary": 24.840721203014255,
+    "F0_probe": 34.1163169760257,
+    "F1_ordinary": 22.439648881554604,
+    "F1_probe": 33.68319268524647
+  },
+  "residual_seconds": 369.36302044801414,
+  "dense_bytes": 1514012672,
+  "ledger_bytes": 4524760
+}
