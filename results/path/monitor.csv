@@ -1,0 +1,13 @@
+sample,offset_s,used_mib,util_pct,sm_mhz,temp_c,power_w,hw_slow,sw_thermal,sw_power,hw_brake,compute_pids
+0,0.0,0,0,210,39,17.45,Not Active,Not Active,Not Active,Not Active,0
+1,1.000073,0,0,210,39,17.45,Not Active,Not Active,Not Active,Not Active,0
+2,2.000059,0,0,210,39,17.45,Not Active,Not Active,Not Active,Not Active,0
+3,3.00005,0,0,210,39,17.45,Not Active,Not Active,Not Active,Not Active,0
+4,4.000055,0,1,2040,40,18.65,Not Active,Not Active,Not Active,Not Active,0
+5,5.000057,0,0,2040,41,34.28,Not Active,Not Active,Not Active,Not Active,0
+6,6.000054,0,0,390,41,19.59,Not Active,Not Active,Not Active,Not Active,0
+7,7.000062,0,0,255,40,17.93,Not Active,Not Active,Not Active,Not Active,0
+8,8.000055,0,0,210,40,17.93,Not Active,Not Active,Not Active,Not Active,0
+9,9.000053,18,0,2040,40,18.86,Not Active,Not Active,Not Active,Not Active,1
+10,10.000059,876,1,1950,42,27.34,Not Active,Not Active,Not Active,Not Active,1
+11,,876,25,1965,45,46.24,Not Active,Not Active,Active,Not Active,

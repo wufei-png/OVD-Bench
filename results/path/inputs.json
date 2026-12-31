@@ -1,0 +1,72 @@
+{
+  "container": "653a6b19b33b0cccf6229f022ca5365e6fce7b0059082e281b73b258340c401f",
+  "discovery_blocks": [
+    0,
+    1
+  ],
+  "endpoint": "endpoint01",
+  "files": {
+    "ENDPOINT_PATH.md": "eb4d689109052534398313402709f71e5c7aa8e061c2e0652d2bc7a118fd92d1",
+    "activity.so": "06cb5337a619f860b9d4f4d30f88d11bcbcf793b0f937e88df5ff67bd999c4f9",
+    "archive/complete.json": "7bcf9c655255d23aff403008ff013a778e3c9219c8c92ef122534637c6548b7b",
+    "filter-80.so": "78d7b8e1b50c0be9f463190817194865900713c92a542900b72c46b03b143bde",
+    "instances_val2017.json": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "libs/libcupti.so.12": "abc63100e9cf516b8ed1fa25354ae53dbfe8df4838ac525d8d738332c2198dc2",
+    "manifest.json": "fe2a971b1a138bea4995f1c610486da18c05ce87056b23576201c54659062316",
+    "model/native/backends.py": "80a67f23c50fddc491ba70e341805fba3ad69c87876c603b2977987f44ccf103",
+    "model/native/check_generations.py": "5a05c48c2ca197cb175b31af926d97d98dacdabcbb3a510498e3dee03b8d3621",
+    "model/native/compare.py": "c6d259f51cae63359979858e69672e4507ed5f0d7e71431f28dcce63463b79f2",
+    "model/native/deployment_run.py": "71a3ee2fe92c91dcc70a93652c05fb18a9276094738bc0777343eb1f09de49e5",
+    "model/native/drift_review.py": "b62e227fd5946d696916cef66aceb5b05c7f7a8d35b7b7e17f6a81284c848429",
+    "model/native/engine.py": "b19b937d63a3cf25e5a6a69a0ba1c121d3c3ee28cb9ce8959c366aacf74ac047",
+    "model/native/generation_run.py": "5e4f3869a2ff8a932721a85abdf92f49d103eb6f1d68b7055005b26eb5645b7b",
+    "model/native/open_runtime.py": "6918d57803c3a324e833f5c56f551806dba6f6efc6c151b11f59f1a1c55bb331",
+    "model/native/paired.py": "f7faec33fde86c557acb7c3fad55bf611689bb32e8c525a6dbd904797862ad6a",
+    "model/native/path_b.py": "c37fce7a15dd4a570ea740452250d25a14df6c459009c77d9ef68e8620045892",
+    "model/native/postprocess.py": "c9bedb5f1aea54820326dbfe24bcdd59215630f0cb69ca2f7597a6cceb45b6b5",
+    "model/native/quality.py": "9c91f99ca6babbaaa8ae4ca61e40b8cedd4be2d3246b40dc8f44b1ac9a24926c",
+    "model/native/val_score.py": "d005e0a901e7bcdd2ff4f2900bf5cfab3264dafa08e3954cc366f60fac3c14f0",
+    "model/verify.py": "6606a497493eb20c1ada9ee5a3f21b895d8186732dc77baa603015a317d833b9",
+    "model/vocabulary.py": "02ddb87b35b7dca774bc11e56826aed95773c5dc8c20a1f56bcfc79acc2e5b44",
+    "monitor.py": "68bb7ebce5d246647cc96922f0091688f0dd8747bbb298a3e3876cd5f829c0a7",
+    "pod.yaml": "7d5cb1c4ff3a4bc9eef48c3b8f88236ab7eccc8add5ce3a79ae7eca47f68bb84",
+    "results/endpoints/inputs.sha256": "a7338ee1aaf7972592b4ae1cfe6e068a8654df4d0acb41d1dc404edec32a48d6",
+    "results/endpoints/placement.json": "0392987b6ebdab880976ca5519c2b68b3070e889bd3c60eb1bf126e48f4a51b2",
+    "results/endpoints/provenance.json": "cd27e3626b63ac85347685ddaed95ed723f23299d1bd01c296ba5a44f796e224",
+    "results/endpoints/times.csv": "853960a235a7a1677c5829437fb370337693fb3af0ad14f870ab32ab07d502fb",
+    "runner.py": "61276d7d98e11151214aad63a8a13cd6011385d4e75653a5ecaf9bd1472ffe2f",
+    "test_endpoint_path.py": "67ea7240c8333459a9f032a3c6d0ba9c628ef3a13defebc60c17d2770945d734",
+    "tools/endpoint_activity.cpp": "e5f1b1b9dcbec9c77036ed2ff640a902117a517be10b33bf7d0e9771426649f6",
+    "tools/endpoint_discovery.py": "173ac6d8fdce7790dc284475adda84966b232cebb6810f0608ca3f7e612e84cd",
+    "tools/endpoint_path.py": "3ab03639f329184d97c5452a87295b8379a2622f07cf07fac1fb7bd57aab14e3",
+    "tools/endpoint_trace.py": "29c7b1629f39a4f1d0ac4b24bdd5de1bb342080e417810059ee8bb6f36760b5d",
+    "val_nms.so": "a4ee7ef2e6d90905878215fd52bdc397d907baf010d0c21de73564de77cd3094",
+    "yoloe-80.npy": "3b1f82a2d976d251e8269fc4ac0790e8de52e0dec5b930958fd39d52e1f4a344",
+    "yoloe.onnx": "f4d0d713382ab9946caba389178305ff6347fc27442f9d366d5241008e763d81",
+    "yoloe26-80.npy": "a45ccb4c4aaf61bbee0f09e5893cb85a9720c5096faa1301e8afe2fd420e45a1",
+    "yoloe26.onnx": "4b99536915acdc539976aedac32596889418804f7299249f185b895f7ae9dbe0"
+  },
+  "groups": {
+    "archive/quality/": {
+      "count": 80,
+      "sha256": "3270628e3ad2a4d9ee4d85a5ce0864b44c25591f7e3393cb702545cf1ed88070"
+    },
+    "deps/": {
+      "count": 3085,
+      "sha256": "85febe40cdffe94e0361ca1fae282a48b52e9c22b0b83422cc66f44d6e85f860"
+    },
+    "libs/libcudnn": {
+      "count": 8,
+      "sha256": "bde3b7610befc0c7cb97d132b42605e472242680762963aa5a5b8f04bd231188"
+    },
+    "python/": {
+      "count": 4956,
+      "sha256": "8b14f1b02bebcfb7d324375c088acbc7ecdf57f434ddd0a64b00b255851e0262"
+    },
+    "val2017/": {
+      "count": 80,
+      "sha256": "58b9ef08c7d4e840449bf341c98b06c67d80bb862a051a6f1899c5c36d2be987"
+    }
+  },
+  "run": "path01"
+}

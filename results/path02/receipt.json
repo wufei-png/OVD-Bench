@@ -1,0 +1,36 @@
+{
+  "run": "path02",
+  "revision": "fed48d9",
+  "status": "cpu_preflight_failed",
+  "request_to_release_ms": 8908,
+  "budget_ms": 1380000,
+  "selected_core_busy_ticks": [
+    16,
+    17,
+    19,
+    19
+  ],
+  "preflight_seconds": 3,
+  "strict_busy_tick_limit": 15,
+  "probe_calls": 0,
+  "aa_calls": 0,
+  "trace_calls": 0,
+  "candidate": null,
+  "allocation_verified": true,
+  "exit_restarts": 0,
+  "exit_compute_processes": 0,
+  "post_release_memory_mib": 0,
+  "post_release_owner_count": 0,
+  "sha256": {
+    "allocation.json": "2e8e410346aa8ade042dcb622f20bfa51251fc0b26b69e12f3a1770a4e9a4705",
+    "exit-allocation.json": "2e8e410346aa8ade042dcb622f20bfa51251fc0b26b69e12f3a1770a4e9a4705",
+    "exit-processes.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "freeze.sha256": "9e1732c3a71128b1343d36f0fb4ebea4328079aa63003a4af7aa89f278c35390",
+    "monitor.py": "e1a45b558dd10310402c6cd92d451fecbb424aba3af1153aa127c0e5d0f3c292",
+    "path.log": "4aa46064fd43f26354d724927c981afd7488c604e8180ee5c47dd2a8b34d0da1",
+    "pod.yaml": "9a88e19a4567e51e53973ad5d9324f665c854b548568f2b3d85aa156e0f913e7",
+    "post-release-gpu.txt": "cd634f28249685ea48a547da05a452d5bfe0fd3ac78b0203845fd74ad8db0ea3",
+    "post-release.json": "13a5335c644b0a39ecceef6fe1edf7c120613f09f8830f50fcb100965560948c",
+    "runner.py": "2e26e06986af9e499e6f78472e004137f34c4e81ee23ee8dfc5b82da8cc7a430"
+  }
+}

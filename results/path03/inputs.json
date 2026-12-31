@@ -1,0 +1,12 @@
+{
+  "run": "path03",
+  "prior_seal": "9e1732c3a71128b1343d36f0fb4ebea4328079aa63003a4af7aa89f278c35390",
+  "amended": {
+    "runner.py": "81a58892e5b42397d94772d82ed5e3c055a9345e1521b268d501e5a2dfae0ddb",
+    "monitor.py": "9a7a8eb540ede400234bafacd5e12fa888000ec766e80441c398f8f8e27fa6ab",
+    "pod.yaml": "9c1b6544243021ff864d35dda968b5372c5a4b3e664686cd5efd558bc3e49ba4",
+    "endpoint_cpu.py": "1c1a1ab48a2a280118620c3741caee98201c666c69a655cedf54d1c01af6168e",
+    "tools/endpoint_perturbation.py": "94f9bed354361eb008f70ffdd4605b2e2dc4b8dcb9fc0d304476037f0bfb0d07",
+    "PATH03_PROTOCOL.md": "a2660a791e313a6cb7cbdf2d1622297b5f6d89784860c5ef96ea9cab18804a51"
+  }
+}
